@@ -130,6 +130,11 @@ label.lbl{display:block;font:600 12px/1 var(--font);letter-spacing:.06em;text-tr
 .big{font:400 14px var(--font);color:var(--ink2)}
 .big b{font:700 40px/1 var(--font);letter-spacing:-.03em;color:var(--ink);margin-right:var(--sp1)}
 .kv{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp2);margin:var(--sp5) 0 0}
+.useg{overflow-x:auto;scrollbar-width:none}.useg::-webkit-scrollbar{display:none}.useg button{flex:1 0 auto;min-width:48px;white-space:nowrap}
+.am-u{font:600 14px var(--font);color:var(--ink2);white-space:nowrap}
+.kv .am-eq{grid-column:1/-1;margin:0;font-size:13px}
+.amw{margin-top:var(--sp4);padding:var(--sp3) var(--sp4);border-radius:var(--r-ctl);background:var(--s2)}.amw .note{margin:0 0 var(--sp2);font-size:13px}
+.amw-row{display:flex;gap:var(--sp2);align-items:center}.amw-row .inp{flex:1;min-width:0}.amw-row .seg{flex:none}
 .kv>div{padding:var(--sp3) var(--sp4);border-radius:var(--r-btn);background:var(--s2)}
 .kv span{display:block;font-size:12px;color:var(--ink3);margin-bottom:var(--sp1)}
 .kv b{font:600 17px/1.2 var(--font);letter-spacing:-.01em}
@@ -1590,7 +1595,6 @@ function openFoodPicker(meal){
   ensureFdb(function(){var l=document.getElementById('fd-list');if(l&&FP.q)l.innerHTML=foodRows(FP.q)});
 }
 var AM=null;
-function amountTotals(){var f=AM.f,q=AM.qty||0;return '<div><span>Calories</span><b class="num">'+fmt(Math.round(f.k*q))+'</b></div><div><span>Protein · Carbs · Fat</span><b class="num" style="font-size:15px">'+r1(f.p*q)+' · '+r1(f.c*q)+' · '+r1(f.f*q)+' g</b></div>'}
 function openAmount(id){
   var f=findFood(id);if(!f)return;if(!FW)initWhen(FP.meal);
   AM={f:f,qty:1,meal:FP.meal};
@@ -2165,7 +2169,7 @@ function viewFuel(){
       (share>0?'<circle class="pf" cx="10" cy="10" r="4.5" transform="rotate(-90 10 10)" stroke-dasharray="'+(share*CC).toFixed(2)+' '+CC+'" stroke-dashoffset="'+(-carried*CC).toFixed(2)+'"/>':'')+'</svg>';
     var lbl=MEALN[m]+(!has?'':', '+pct+'% of your daily calories, '+cpct+'% eaten through this meal');
     h+='<section class="glass card meal'+(FC[m]?' fold':'')+'"><div class="sec"><h3 class="mh"><button class="mt" data-a="fuelFold" data-m="'+m+'" aria-expanded="'+(FC[m]?'false':'true')+'" aria-label="'+lbl+'"'+(!has?'':' title="'+pct+'% of your daily calories ('+cpct+'% so far)"')+'><svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg><span>'+MEALN[m]+'</span>'+pie+'</button></h3><span class="note num">'+(L.length?fmt(Math.round(sum))+' kcal':'')+'</span><button class="btn sm" data-a="addFood" data-meal="'+m+'" aria-label="Add to '+MEALN[m]+'">+</button></div><div class="mb"><div class="mbi">'+fuelPhotoRow(k,m,L)+
-      L.slice().sort(function(a,b){return a.t-b.t}).map(function(e){return '<div class="ent"><button class="en" data-a="editFood" data-id="'+esc(e.id)+'">'+esc(e.name)+'<small>'+fmtTime(e.t)+' · '+(e.q&&e.q!==1?e.q+' × ':'')+esc(e.serv||'')+' · P '+Math.round(e.p)+' C '+Math.round(e.c)+' F '+Math.round(e.f)+'</small></button><span class="num">'+fmt(Math.round(e.k))+'</span><button class="x" data-a="delFood" data-id="'+esc(e.id)+'" aria-label="Delete '+esc(e.name)+'">×</button></div>'}).join('')+'</div></div></section>';
+      L.slice().sort(function(a,b){return a.t-b.t}).map(function(e){return '<div class="ent"><button class="en" data-a="editFood" data-id="'+esc(e.id)+'">'+esc(e.name)+'<small>'+fmtTime(e.t)+' · '+esc(entAmt(e))+' · P '+Math.round(e.p)+' C '+Math.round(e.c)+' F '+Math.round(e.f)+'</small></button><span class="num">'+fmt(Math.round(e.k))+'</span><button class="x" data-a="delFood" data-id="'+esc(e.id)+'" aria-label="Delete '+esc(e.name)+'">×</button></div>'}).join('')+'</div></div></section>';
   });
   return h;
 }
@@ -2253,6 +2257,11 @@ function act2(a,t,e){
     case 'rbAmt':rbAddIng();break;
     case 'rbSave':rbSave();break;
     case 'rbEdit':{var rfe=findFood(d.id);if(rfe&&rfe.rec){RB={name:rfe.name,y:rfe.rec.y||1,ings:JSON.parse(JSON.stringify(rfe.rec.ings)),edit:rfe.id,fromPicker:false};openRecipe()}break}
+    case 'amUnit':amSwitch(d.u);break;
+    case 'amSet':amSetA(+d.v);break;
+    case 'amStep':{var su=amUnit(),sv=amR(Math.max(0,(AM.a||0)+su.st*(+d.d)),AM.u);amSetA(sv);break}
+    case 'amSwU':AM.swU=d.u;document.querySelectorAll('.amw .seg button').forEach(function(b){b.classList.toggle('on',b.dataset.u===d.u)});break;
+    case 'amSw':amSaveWeight();break;
     case 'gramSet':{var gi=document.getElementById('am-q'),gv=d.v!=null?+d.v:Math.max(5,(parseFloat(gi.value)||0)+(+d.d));gi.value=gv;AM.qty=gv/100;$('#am-tot').innerHTML=amountTotals();break}
     case 'estimate':openEstimate(d.name,null);break;
     case 'estGo':runEstimate();break;
@@ -2310,9 +2319,14 @@ function act2(a,t,e){
     case 'qty':{var q=document.getElementById('am-q'),v=Math.max(.25,(parseFloat(q.value)||0)+(+d.d));q.value=v;AM.qty=v;$('#am-tot').innerHTML=amountTotals();break}
     case 'amMeal':AM.meal=d.m;FP.meal=d.m;if(FW)FW.mealTouched=true;document.querySelectorAll('#am-meals .chip').forEach(function(c){c.classList.toggle('on',c.dataset.m===d.m)});break;
     case 'foodLog':{
-      var f=AM.f,qq=AM.qty>0?AM.qty:1;
-      var ts=whenTs();
-      logEntry({id:uid(),t:ts,meal:AM.meal,name:f.name,serv:f.serv,q:qq,k:Math.round(f.k*qq),p:r1(f.p*qq),c:r1(f.c*qq),f:r1(f.f*qq),fid:(/^d\d+$/.test(f.id)?adoptDb(f.id):f.id)});
+      var f=AM.f,qq=AM.qty>0?AM.qty:0;
+      if(!(qq>0)){toast('Enter an amount');break}
+      var ts=whenTs(),fid0=(/^d\d+$/.test(f.id)?adoptDb(f.id):f.id),un0=amUnit();
+      var en0={id:uid(),t:ts,meal:AM.meal,name:f.name,serv:f.serv,q:Math.round(qq*10000)/10000,k:Math.round(f.k*qq),p:r1(f.p*qq),c:r1(f.c*qq),f:r1(f.f*qq),fid:fid0};
+      if(un0.id!=='srv'){en0.u=un0.id;en0.a=AM.a;en0.ux=un0.lb}
+      if(AM.info.sg)en0.gw=Math.round(qq*AM.info.sg*10)/10;
+      logEntry(en0);
+      var lf=findFood(fid0);if(lf){lf.lu={u:un0.id,a:AM.a};save('foods')}
       closeSheet();afterFoodLog(ts);break;
     }
     case 'delFood':{var L=S.food[ui.day]||[];S.food[ui.day]=L.filter(function(x){return x.id!==d.id});save('f-'+ui.day.slice(0,7));render(true);break}
@@ -2396,7 +2410,9 @@ function act2(a,t,e){
       var en=loc.e,dv=document.getElementById('ef-d').value,tv=document.getElementById('ef-t').value,nt=new Date(dv+'T'+tv+':00').getTime();
       if(isNaN(nt))nt=en.t;
       var qi=document.getElementById('ef-q'),fac=1;
-      if(qi){var qv=parseFloat(qi.value);if(qv>0&&en.q>0){fac=qv/en.q;en.q=qv}}
+      if(qi){var qv=parseFloat(qi.value);
+        if(en.u&&en.a>0&&en.ux){if(qv>0){fac=qv/en.a;en.a=qv;en.q=Math.round(en.q*fac*10000)/10000;if(en.gw)en.gw=Math.round(en.gw*fac*10)/10}}
+        else if(qv>0&&en.q>0){fac=qv/en.q;en.q=qv}}
       if(fac!==1){en.k=Math.round(en.k*fac);en.p=r1(en.p*fac);en.c=r1(en.c*fac);en.f=r1(en.f*fac)}
       en.meal=EF.meal;en.t=nt;
       var nk=dkey(nt),keys=['f-'+loc.k.slice(0,7)];
@@ -2833,7 +2849,7 @@ function openEditFood(id){
   var e=loc.e;EF={id:id,meal:e.meal};
   var efFav=(function(){var f=e.fid&&findFood(e.fid);if(f)return isFav(f.id);var q=e.q>0?e.q:1;return S.foods.some(function(g){return norm(g.name)===norm(e.name)&&g.k===Math.round(e.k/q)&&isFav(g.id)})})();
   openSheet('<div class="sh-row"><h2 class="sh">'+esc(e.name)+'</h2><button class="fstar'+(efFav?' on':'')+'" data-a="efFav" aria-label="Favorite">'+STAR+'</button></div><p class="note num">'+fmt(Math.round(e.k))+' kcal · P '+Math.round(e.p)+' · C '+Math.round(e.c)+' · F '+Math.round(e.f)+'</p>'+
-    (e.fid?'<label class="lbl" for="ef-q">Servings</label><input id="ef-q" class="inp" type="number" inputmode="decimal" step="0.25" min="0.25" value="'+(e.q||1)+'">':'')+
+    (e.fid?(e.u&&e.a>0&&e.ux?'<label class="lbl" for="ef-q">Amount ('+esc(e.ux)+')</label><input id="ef-q" class="inp" type="number" inputmode="decimal" step="any" min="0" value="'+fmtAmt(e.a)+'">':'<label class="lbl" for="ef-q">Servings</label><input id="ef-q" class="inp" type="number" inputmode="decimal" step="0.25" min="0.25" value="'+(e.q||1)+'">'):'')+
     '<label class="lbl">When</label><div class="fgrid"><input id="ef-d" class="inp" type="date" value="'+loc.k+'" max="'+dkey(Date.now())+'" aria-label="Date"><input id="ef-t" class="inp" type="time" value="'+hhmm(e.t)+'" aria-label="Time"></div>'+
     '<label class="lbl">Meal</label><div class="mgrid" id="ef-m">'+MEALS.map(function(m){return '<button class="chip'+(e.meal===m?' on':'')+'" data-a="efMeal" data-m="'+m+'">'+MEALN[m]+'</button>'}).join('')+'</div>'+
     '<div class="actions"><button class="btn accent block" data-a="efSave">Save</button><button class="link danger" data-a="efDel">Delete entry</button></div>');
@@ -3151,6 +3167,7 @@ function youProfile(){
   h+='<div class="goal"><div class="hrow"><span>Daily step goal<small>Your streak counts days at or above this</small></span><div class="stepper"><button data-a="stepGoal" data-d="-500" aria-label="Lower goal">−</button><b class="num">'+fmt(stepGoal())+'</b><button data-a="stepGoal" data-d="500" aria-label="Raise goal">+</button></div></div></div></section>';
   h+='<section class="glass card"><div class="sec"><h3>Body and units</h3></div>'+
     '<div class="goal"><div class="hrow"><span>Weight unit<small>Existing logs keep their numbers</small></span><div class="seg" style="width:130px"><button class="'+(u==='lb'?'on':'')+'" data-a="unit" data-u="lb">lb</button><button class="'+(u==='kg'?'on':'')+'" data-a="unit" data-u="kg">kg</button></div></div></div>'+
+    (function(){var fu=S.prefs&&S.prefs.fu||0;return '<div class="goal"><div class="hrow"><span>Food amounts<small>Starting unit for foods you have not logged yet</small></span><div class="seg" style="width:224px">'+[['0','Servings'],['1','g'],['2','oz']].map(function(o){return '<button class="'+(String(fu)===o[0]?'on':'')+'" data-a="pref" data-k="fu" data-v="'+o[0]+'">'+o[1]+'</button>'}).join('')+'</div></div></div>'})()+
     (wk?'<div class="goal"><div class="hrow"><span>Latest weight<small>Log new weigh-ins on the Progress tab</small></span><b class="num">'+r1(wdisp(wk))+' '+u+'</b></div></div>':'')+
     '<div class="goal"><div class="hrow"><span>Body map photo<small>Front and back, with fit controls</small></span><button class="btn sm" data-a="photo">Manage</button></div></div></section>';
   h+='<section class="glass card"><div class="sec"><h3>Reminders and tips</h3></div>'+
@@ -3228,7 +3245,7 @@ function groupRow(g){
       sum=names.length>2?names.slice(0,2).join(' + ')+' + '+(names.length-2)+' more':names.join(' + ');
   var body='<button class="tlb" data-a="mealToggle" data-k="'+esc(g.key)+'" aria-expanded="'+open+'"><b>'+MEALN[g.meal]+'</b><span class="v">'+fmt(Math.round(g.k))+' kcal</span></button><small>'+esc(sum)+' · P '+Math.round(g.p)+' · C '+Math.round(g.c)+' · F '+Math.round(g.f)+'</small>';
   if(open){
-    body+='<div class="msub">'+g.items.map(function(e){return '<button class="msi" data-a="editFood" data-id="'+esc(e.id)+'"><span>'+esc(e.name)+'<small>'+(e.q&&e.q!==1?e.q+' × ':'')+esc(e.serv||'')+'</small></span><span class="num">'+fmt(Math.round(e.k))+'</span></button>'}).join('')+
+    body+='<div class="msub">'+g.items.map(function(e){return '<button class="msi" data-a="editFood" data-id="'+esc(e.id)+'"><span>'+esc(e.name)+'<small>'+esc(entAmt(e))+'</small></span><span class="num">'+fmt(Math.round(e.k))+'</span></button>'}).join('')+
       '<div class="mact">'+mealPhotoBtn(g)+'<button class="btn sm" data-a="saveMeal" data-k="'+esc(g.key)+'">Save as meal</button><button class="btn sm" data-a="addFood" data-meal="'+g.meal+'">Add item</button></div></div>';
   }
   return tlRow(fmtTime(g.t),'<i></i>',body);
@@ -3335,14 +3352,19 @@ async function fetchJson(url,ms){
 }
 /* Open Food Facts: product by barcode */
 async function lookupOFF(code){
-  var j=await fetchJson('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(bcPad(code))+'.json?fields=product_name,brands,serving_size,serving_quantity,nutriments');
+  var j=await fetchJson('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(bcPad(code))+'.json?fields=product_name,brands,serving_size,serving_quantity,serving_quantity_unit,product_quantity,product_quantity_unit,quantity,nutriments');
   if(!j||j.status!==1||!j.product)return null;
   var pr=j.product,n=pr.nutriments||{},sq=+pr.serving_quantity||0,nm=((pr.brands?pr.brands.split(',')[0].trim()+' ':'')+(pr.product_name||'')).trim();
   if(!nm)return null;
   var g=function(a){var v=n[a+'_serving'];if(v!=null&&v!=='')return +v;v=n[a+'_100g'];if(v==null||v==='')return null;return sq?+v*sq/100:+v};
   var perServ=n['energy-kcal_serving']!=null||sq>0,k=g('energy-kcal');
   if(k==null)return null;
-  return {name:nm,serv:perServ?(pr.serving_size||(sq+' g')):'100 g',k:Math.round(k),p:r1(g('proteins')||0),c:r1(g('carbohydrates')||0),f:r1(g('fat')||0),g:perServ?0:1,src:'Open Food Facts'};
+  var out={name:nm,serv:perServ?(pr.serving_size||(sq+' g')):'100 g',k:Math.round(k),p:r1(g('proteins')||0),c:r1(g('carbohydrates')||0),f:r1(g('fat')||0),g:perServ?0:1,src:'Open Food Facts'};
+  var squ=String(pr.serving_quantity_unit||'').toLowerCase(),ssz=String(pr.serving_size||'');
+  if(perServ&&sq>0){if(squ==='ml'||(!squ&&/\d\s*ml\b/i.test(ssz)&&!/\d\s*g\b/i.test(ssz)))out.sml=sq;else out.sg=sq}
+  var pq=+pr.product_quantity||0,pqu=String(pr.product_quantity_unit||'').toLowerCase();
+  if(pq>0){out.net=pq;if(pqu==='ml'||(!pqu&&/\d\s*(ml|cl|l)\b/i.test(String(pr.quantity||''))))out.netMl=1}
+  return out;
 }
 /* USDA Branded Foods: search by GTIN, accept only an exact barcode match */
 async function lookupFDC(code){
@@ -3354,7 +3376,10 @@ async function lookupFDC(code){
   var kc=nu['208'];if(kc==null)return null;
   var ss=+hit.servingSize||0,u=String(hit.servingSizeUnit||'').toLowerCase(),per=(u==='g'||u==='ml'||u==='grm'||u==='mlt')&&ss>0,m=per?ss/100:1;
   var nm=((hit.brandOwner?hit.brandOwner+' ':'')+(hit.description||'')).trim().toLowerCase().replace(/\b\w/g,function(c){return c.toUpperCase()});
-  return {name:nm,serv:per?((hit.householdServingFullText?hit.householdServingFullText+' ':'')+'('+ss+' '+(u==='ml'||u==='mlt'?'ml':'g')+')').trim():'100 g',k:Math.round(kc*m),p:r1((nu['203']||0)*m),c:r1((nu['205']||0)*m),f:r1((nu['204']||0)*m),g:per?0:1,src:'USDA Branded Foods'};
+  var out={name:nm,serv:per?((hit.householdServingFullText?hit.householdServingFullText+' ':'')+'('+ss+' '+(u==='ml'||u==='mlt'?'ml':'g')+')').trim():'100 g',k:Math.round(kc*m),p:r1((nu['203']||0)*m),c:r1((nu['205']||0)*m),f:r1((nu['204']||0)*m),g:per?0:1,src:'USDA Branded Foods'};
+  if(per){if(u==='ml'||u==='mlt')out.sml=ss;else out.sg=ss}
+  if(hit.packageWeight){var pw=servParse(hit.packageWeight);if(pw.g)out.net=Math.round(pw.g);else if(pw.ml){out.net=Math.round(pw.ml);out.netMl=1}}
+  return out;
 }
 async function onlineLookup(code){
   if(netBlocked()||typeof fetch!=='function')return null;
@@ -3369,7 +3394,7 @@ function handleCode(code){
   if(f){openAmount(f.id);return}
   showSheet('<h2 class="sh">Looking up '+esc(bcShow(code))+'</h2><p class="note">Checking your saved products, then online databases.</p>');
   onlineLookup(code).then(function(p){
-    if(p){var food={id:'u-'+uid(),name:p.name,serv:p.serv,k:p.k,p:p.p,c:p.c,f:p.f,bc:code};if(p.g)food.g=1;S.foods.push(food);save('foods');openAmount(food.id);toast('Found in '+p.src+'. Check it against the label.')}
+    if(p){var food={id:'u-'+uid(),name:p.name,serv:p.serv,k:p.k,p:p.p,c:p.c,f:p.f,bc:code};if(p.g)food.g=1;['sg','sml','net','netMl'].forEach(function(x){if(p[x])food[x]=p[x]});S.foods.push(food);save('foods');openAmount(food.id);toast('Found in '+p.src+'. Check it against the label.')}
     else openUnknown(code);
   }).catch(function(){openUnknown(code)});
 }
@@ -3419,18 +3444,148 @@ function openRecipe(){
   openSheet(h);
 }
 function rbFromEntries(items,name){
-  return {name:name||'',y:1,edit:null,ings:items.map(function(e){return {name:e.name,label:(e.q&&e.q!==1?e.q+' × ':'')+(e.serv||'1 serving'),k:e.k,p:e.p,c:e.c,f:e.f}})};
+  return {name:name||'',y:1,edit:null,ings:items.map(function(e){return {name:e.name,label:entAmt(e)||'1 serving',k:e.k,p:e.p,c:e.c,f:e.f}})};
 }
-/* amount sheet: servings, or grams for database foods */
+/* amount sheet: servings, grams, ounces, mL, fl oz and label measures (v7 units) */
+var G_OZ=28.3495,ML_FLOZ=29.5735;
+var FRAC={'½':.5,'⅓':1/3,'⅔':2/3,'¼':.25,'¾':.75};
+function qtyNum(s){
+  s=String(s).trim().replace(',','.');var m;
+  if(FRAC[s]!=null)return FRAC[s];
+  if((m=s.match(/^(\d+)\s+(\d+)\/(\d+)$/)))return +m[1]+(+m[2])/(+m[3]||1);
+  if((m=s.match(/^(\d+)\/(\d+)$/)))return (+m[1])/(+m[2]||1);
+  return parseFloat(s)||0;
+}
+var HH_SKIP=/^(g|gr|grams?|grm|kg|mg|oz|ounces?|ml|mlt|l|liters?|litres?|fl|fl oz|lb|lbs|serving|servings|portion|of)\b/i;
+var HH_NORM={tablespoon:'tbsp',tablespoons:'tbsp',tbs:'tbsp','tbsp.':'tbsp',tbsps:'tbsp',teaspoon:'tsp',teaspoons:'tsp','tsp.':'tsp',tsps:'tsp',cups:'cup'};
+/* read a serving text such as "2 tbsp (32 g)", "1 cup (240 mL)", "30 g", "1 oz" */
+function servParse(s){
+  s=String(s||'');var o={g:0,ml:0,hh:null},m,re,t=s.toLowerCase().replace(/(\d),(\d)/g,'$1.$2');
+  re=/(\d+(?:\.\d+)?)\s*(kg|mg|grams?|grm|gr|g)\b/g;
+  while((m=re.exec(t))){if(m[2]==='mg')continue;var v=+m[1]*(m[2]==='kg'?1000:1);if(v>0)o.g=v}
+  re=/(\d+(?:\.\d+)?)\s*(ml|mlt|millilit(?:er|re)s?|l|lit(?:er|re)s?)\b/g;
+  while((m=re.exec(t))){var vv=+m[1]*(m[2]==='l'||/^lit/.test(m[2])?1000:1);if(vv>0)o.ml=vv}
+  if(!o.ml&&(m=t.match(/(\d+(?:\.\d+)?)\s*fl\.?\s*oz/)))o.ml=+m[1]*ML_FLOZ;
+  if(!o.g&&!/fl\.?\s*oz/.test(t)&&(m=t.match(/(\d+(?:\.\d+)?)\s*(?:oz|ounces?)\b/)))o.g=+m[1]*G_OZ;
+  m=s.match(/^\s*(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?|[½⅓⅔¼¾])\s*([A-Za-z][A-Za-z. ]{0,17}?)\s*(?:\(|,|$)/);
+  if(m){
+    var n=qtyNum(m[1]),w=m[2].trim().replace(/\s+/g,' ');
+    if(n>0&&w&&!HH_SKIP.test(w)){
+      var lw=w.toLowerCase();
+      if(HH_NORM[lw])w=HH_NORM[lw];
+      else{var ps=w.split(' '),last=ps[ps.length-1];if(/[a-z]{3,}s$/i.test(last)&&!/ss$/i.test(last))ps[ps.length-1]=/(ok|wn|th|pp|p)ies$/i.test(last)&&last.length<9?last.replace(/s$/i,''):last.replace(/(ch|sh|x)es$/i,'$1').replace(/([^aeiou])ies$/i,'$1y').replace(/s$/i,'');w=ps.join(' ')}
+      o.hh={n:n,u:w};
+    }
+  }
+  return o;
+}
+/* every unit is expressed as servings per one unit, so label values stay the source of truth */
+function foodInfo(f){
+  var g=!!f.g,sp=servParse(f.serv);
+  var sg=f.sg>0?+f.sg:(g?100:sp.g),sml=f.sml>0?+f.sml:(g?0:sp.ml),U=[];
+  if(!g)U.push({id:'srv',lb:'Servings',per:1,st:.5});
+  if(sg){U.push({id:'g',lb:'g',per:1/sg,st:g?10:5});U.push({id:'oz',lb:'oz',per:G_OZ/sg,st:.5})}
+  if(sml){U.push({id:'ml',lb:'mL',per:1/sml,st:10});U.push({id:'floz',lb:'fl oz',per:ML_FLOZ/sml,st:1})}
+  if(!g&&sp.hh)U.push({id:'hh',lb:sp.hh.u,per:1/sp.hh.n,st:/cup/i.test(sp.hh.u)?.25:1});
+  var net=+f.net||0,pkg=0;
+  if(net>0)pkg=f.netMl?(sml?net/sml:0):(sg?net/sg:0);
+  return {U:U,sg:sg,sml:sml,hh:sp.hh,pkg:pkg,net:net,netMl:!!f.netMl,needW:!g&&!sg&&!sml&&!f.rec&&/^u-/.test(f.id)};
+}
+var amR=function(v,u){var d=u==='g'||u==='ml'?(v<10?1:0):u==='floz'?1:2,p=Math.pow(10,d);return Math.round(v*p)/p};
+function fmtAmt(v){return String(Math.round(v*100)/100)}
+var UNIT_ABBR=/^(g|oz|mL|fl oz|tbsp|tsp)$/;
+function unitText(lb,a){if(lb==='Servings')return a===1?'serving':'servings';if(!(a>1)||UNIT_ABBR.test(lb)||/s$/.test(lb))return lb;return /[^aeiou]y$/.test(lb)?lb.slice(0,-1)+'ies':/(ch|sh|x)$/.test(lb)?lb+'es':lb+'s'}
+function amUnit(){var u=AM.info.U.find(function(x){return x.id===AM.u});return u||AM.info.U[0]}
+function amDefault(f,I,u){
+  var g=!!f.g;
+  if(u==='srv')return 1;
+  if(u==='g')return g?100:amR(I.sg,'g');
+  if(u==='oz')return g?3.5:amR(I.sg/G_OZ,'oz');
+  if(u==='ml')return amR(I.sml,'ml');
+  if(u==='floz')return amR(I.sml/ML_FLOZ,'floz');
+  if(u==='hh')return I.hh?I.hh.n:1;
+  return 1;
+}
+function amStart(f,I){
+  var has=function(id){return I.U.some(function(x){return x.id===id})};
+  if(f.lu&&has(f.lu.u)&&f.lu.a>0)return {u:f.lu.u,a:f.lu.a};
+  var pf=S.prefs&&S.prefs.fu,want=pf===1?'g':pf===2?'oz':(f.g?'g':'srv');
+  if(!has(want))want=I.U[0].id;
+  return {u:want,a:amDefault(f,I,want)};
+}
+function amountTotals(){
+  var f=AM.f,q=AM.qty||0,I=AM.info,eq='',un=amUnit();
+  if(q>0){
+    var parts=[];
+    if(un.id!=='srv'&&!f.g)parts.push(fmtAmt(Math.round(q*100)/100)+' '+(q===1?'serving':'servings'));
+    if(I.sg&&un.id!=='g')parts.push(fmt(Math.round(q*I.sg))+' g');
+    else if(I.sml&&un.id!=='ml'&&un.id!=='floz')parts.push(fmt(Math.round(q*I.sml))+' mL');
+    if(parts.length)eq='<p class="note am-eq">= '+parts.join(' · ')+'</p>';
+  }
+  return '<div><span>Calories</span><b class="num">'+fmt(Math.round(f.k*q))+'</b></div><div><span>Protein · Carbs · Fat</span><b class="num" style="font-size:15px">'+r1(f.p*q)+' · '+r1(f.c*q)+' · '+r1(f.f*q)+' g</b></div>'+eq;
+}
+function amChipVals(){
+  var f=AM.f,I=AM.info,u=AM.u,v=[],uniq=function(a){var s={},o=[];a.forEach(function(x){x=amR(x,u);if(x>0&&!s[x]){s[x]=1;o.push(x)}});return o};
+  if(u==='srv')v=[.5,1,1.5,2];
+  else if(u==='g')v=f.g?[30,50,100,150,200,250]:[I.sg,I.sg*1.5,I.sg*2];
+  else if(u==='oz')v=f.g?[1,2,3,4,6,8]:[I.sg/G_OZ,1,2,4,8];
+  else if(u==='ml')v=[I.sml,250,500];
+  else if(u==='floz')v=[I.sml/ML_FLOZ,8,12,16];
+  else if(u==='hh')v=[.5,1,2,3,I.hh?I.hh.n:1];
+  if(u!=='g'&&u!=='ml'&&u!=='srv'&&u!=='oz')v.sort(function(a,b){return a-b});
+  return uniq(v).slice(0,6);
+}
+var FRACL={.5:'½',1.5:'1½',.25:'¼',.75:'¾'};
+function amChips(){
+  var un=amUnit(),u=AM.u,h='',lu=AM.f.lu,vals=amChipVals();
+  if(lu&&lu.u===u&&lu.a>0&&vals.indexOf(amR(lu.a,u))<0)h+='<button class="chip'+(AM.a===lu.a?' on':'')+'" data-a="amSet" data-v="'+lu.a+'">Last: '+fmtAmt(lu.a)+' '+esc(u==='srv'?unitText('Servings',lu.a):unitText(un.lb,lu.a))+'</button>';
+  h+=vals.map(function(x){var lab=u==='srv'?(FRACL[x]||fmtAmt(x)):fmtAmt(x)+' '+unitText(un.lb,x);return '<button class="chip'+(Math.abs(AM.a-x)<1e-9?' on':'')+'" data-a="amSet" data-v="'+x+'">'+esc(lab)+'</button>'}).join('');
+  if(AM.info.pkg>0){var pa=amR(AM.info.pkg/un.per,u);h+='<button class="chip'+(Math.abs(AM.a-pa)<1e-9?' on':'')+'" data-a="amSet" data-v="'+pa+'" data-pkg="1">Whole package · '+fmtAmt(AM.info.net)+(AM.info.netMl?' mL':' g')+'</button>'}
+  return h;
+}
+function amCtlHtml(){
+  var I=AM.info,un=amUnit(),h='<label class="lbl" for="am-q">Amount</label>';
+  if(I.U.length>1)h+='<div class="seg useg" role="group" aria-label="Unit">'+I.U.map(function(x){return '<button class="'+(x.id===AM.u?'on':'')+'" data-a="amUnit" data-u="'+x.id+'" aria-pressed="'+(x.id===AM.u)+'">'+esc(x.lb)+'</button>'}).join('')+'</div>';
+  h+='<div class="stepper wide" style="margin-top:10px"><button data-a="amStep" data-d="-1" aria-label="Less">−</button><input id="am-q" class="inp qty" data-in="amA" type="number" inputmode="decimal" step="any" min="0" value="'+fmtAmt(AM.a)+'" aria-label="Amount in '+esc(unitText(un.lb,2))+'"><span class="am-u">'+esc(un.id==='srv'?(AM.a===1?'serving':'servings'):unitText(un.lb,AM.a))+'</span><button data-a="amStep" data-d="1" aria-label="More">+</button></div>';
+  h+='<div class="fchips" id="am-chips" style="margin-top:8px">'+amChips()+'</div>';
+  if(I.needW)h+='<div class="amw"><p class="note">Add this product\'s serving weight once to log it in grams or ounces. It is printed next to the serving size, such as "2 tbsp (32 g)".</p><div class="amw-row"><input id="am-sw" class="inp" type="number" inputmode="decimal" min="0" step="any" placeholder="Serving weight" aria-label="Serving weight"><div class="seg" role="group" aria-label="Weight or volume"><button class="on" data-a="amSwU" data-u="g">g</button><button data-a="amSwU" data-u="ml">mL</button></div><button class="btn sm" data-a="amSw">Save</button></div></div>';
+  h+='<div class="kv" id="am-tot">'+amountTotals()+'</div>';
+  return h;
+}
+function amRefresh(full){
+  if(full){var c=$('#am-ctl');if(c)c.innerHTML=amCtlHtml();return}
+  var t=$('#am-tot');if(t)t.innerHTML=amountTotals();
+  var ch=$('#am-chips');if(ch)ch.innerHTML=amChips();
+  var us=$('.am-u');if(us){var un=amUnit();us.textContent=un.id==='srv'?(AM.a===1?'serving':'servings'):unitText(un.lb,AM.a)}
+}
+function amSetA(v){AM.a=Math.max(0,v);AM.qty=AM.a*amUnit().per;var i=$('#am-q');if(i&&document.activeElement!==i)i.value=fmtAmt(AM.a);amRefresh()}
+function amSwitch(id){
+  var nu=AM.info.U.find(function(x){return x.id===id});if(!nu||id===AM.u)return;
+  AM.u=id;AM.a=AM.qty>0?amR(AM.qty/nu.per,id):amDefault(AM.f,AM.info,id);
+  amRefresh(true);
+}
+function amSaveWeight(){
+  var v=parseFloat(($('#am-sw')||{}).value),f=findFood(AM.f.id);
+  if(!(v>0)){toast('Enter the serving weight');return}
+  if(!f)return;
+  if(AM.swU==='ml')f.sml=v;else f.sg=v;
+  save('foods');AM.f=f;AM.info=foodInfo(f);
+  var nu=AM.swU==='ml'?'ml':'g',q=AM.qty>0?AM.qty:1;AM.u=nu;AM.a=amR(q/AM.info.U.find(function(x){return x.id===nu}).per,nu);AM.qty=AM.a*amUnit().per;
+  amRefresh(true);toast('Saved. Grams and ounces work for this product now.');
+}
 function openAmount(id){
   var f=findFood(id)||(/^d\d+$/.test(id)?dbFind(id):null);if(!f)return;if(!FW)initWhen(FP.meal);
-  var g=!!f.g;AM={f:f,qty:1,meal:FP.meal};
-  var ctl=g?
-    '<label class="lbl" for="am-q">Amount (grams)</label><div class="stepper wide"><button data-a="gramSet" data-d="-10" aria-label="10 grams less">−</button><input id="am-q" class="inp qty" data-in="gram" type="number" inputmode="decimal" step="5" min="0" value="100"><button data-a="gramSet" data-d="10" aria-label="10 grams more">+</button></div><div class="fchips" style="margin-top:8px">'+[30,50,100,150,200,250].map(function(v){return '<button class="chip" data-a="gramSet" data-v="'+v+'">'+v+' g</button>'}).join('')+'</div>':
-    '<label class="lbl" for="am-q">Servings</label><div class="stepper wide"><button data-a="qty" data-d="-0.5" aria-label="Fewer servings">−</button><input id="am-q" class="inp qty" data-in="qty" type="number" inputmode="decimal" step="0.25" min="0" value="1"><button data-a="qty" data-d="0.5" aria-label="More servings">+</button></div>';
+  var g=!!f.g,I=foodInfo(f),st=amStart(f,I);
+  AM={f:f,info:I,u:st.u,a:st.a,qty:0,meal:FP.meal,swU:'g'};AM.qty=AM.a*amUnit().per;
   openSheet('<div class="sh-row"><h2 class="sh">'+esc(f.name)+'</h2>'+(g?'':'<button class="fstar'+(isFav(f.id)?' on':'')+'" data-a="favToggle" data-id="'+esc(f.id)+'" aria-label="Favorite">'+STAR+'</button>')+'</div><p class="note">'+esc(f.serv)+' · '+fmt(f.k)+' kcal · P '+f.p+' · C '+f.c+' · F '+f.f+'</p>'+
-    ctl+'<div class="kv" id="am-tot">'+amountTotals()+'</div><label class="lbl">Meal</label><div class="mgrid" id="am-meals">'+MEALS.map(function(m){return '<button class="chip'+(AM.meal===m?' on':'')+'" data-a="amMeal" data-m="'+m+'">'+MEALN[m]+'</button>'}).join('')+'</div>'+whenHtml()+
+    '<div id="am-ctl">'+amCtlHtml()+'</div><label class="lbl">Meal</label><div class="mgrid" id="am-meals">'+MEALS.map(function(m){return '<button class="chip'+(AM.meal===m?' on':'')+'" data-a="amMeal" data-m="'+m+'">'+MEALN[m]+'</button>'}).join('')+'</div>'+whenHtml()+
     '<div class="actions"><button class="btn accent block" data-a="foodLog">Log food</button>'+(f.rec?'<button class="link" data-a="rbEdit" data-id="'+esc(f.id)+'">Edit ingredients</button>':'')+'</div>');
+}
+/* how a logged entry's amount reads: "45 g", "1.5 oz", "2 tbsp", or "1.5 × 2 tbsp (32 g)" */
+function entAmt(e){
+  if(e.u&&e.a>0&&e.ux)return fmtAmt(e.a)+' '+(e.u==='srv'?unitText('Servings',e.a):unitText(e.ux,e.a));
+  if(e.serv==='100 g'&&e.q>0)return Math.round(e.q*100)+' g';
+  return (e.q&&e.q!==1?e.q+' × ':'')+(e.serv||'');
 }
 /* shared search list for ingredient and barcode-matching pickers */
 function pickRows(q,act){
@@ -3555,7 +3710,8 @@ function typeSeg(){
 
 document.addEventListener('input',function(e){
   var t=e.target,k=t.dataset&&t.dataset.in;if(!k)return;
-  if(k==='gram'&&AM){AM.qty=(parseFloat(t.value)||0)/100;var tt=$('#am-tot');if(tt)tt.innerHTML=amountTotals()}
+  if(k==='amA'&&AM&&AM.info){AM.a=parseFloat(t.value)||0;AM.qty=AM.a*amUnit().per;amRefresh()}
+  else if(k==='gram'&&AM){AM.qty=(parseFloat(t.value)||0)/100;var tt=$('#am-tot');if(tt)tt.innerHTML=amountTotals()}
   else if(k==='rbn'&&RB)RB.name=t.value;
   else if(k==='rbq'&&RB){RB.q=t.value;var rl=$('#rb-list');if(rl)rl.innerHTML=pickRows(t.value,'rbPick')}
   else if(k==='ucq'){var ul=$('#uc-list');if(ul)ul.innerHTML=pickRows(t.value,'ucPick')}
