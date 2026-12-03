@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0F1F1A">
 <meta name="color-scheme" content="dark">
-<title>Liftlog</title>
+<title>Tri-track</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="LiftLog">
+<meta name="apple-mobile-web-app-title" content="Tri-track">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,7 +23,7 @@ html[data-theme="orchid"]{--bg:#160F1F;--sheet:#1D1429;--s1:#231833;--s2:#2E2043
 html[data-theme="ocean"]{--bg:#07161C;--sheet:#0C1E26;--s1:#10272F;--s2:#18353F;--s3:#23495A;--ink:#E6F3F6;--ink2:#A6C4CC;--ink3:#84A5AF;--lift:#FFA46B;--steps:#5ED3F3;--fuel:#6FE0B5;--warn:#FF8F8F;--bg-rgb:7,22,28;--ink-rgb:230,243,246;--lift-rgb:255,164,107;--steps-rgb:94,211,243;--fuel-rgb:111,224,181;--on-accent:#07161C}
 :root{--line:rgba(var(--ink-rgb),.09);--line2:rgba(var(--ink-rgb),.2);--edge:rgba(var(--ink-rgb),.2)}
 
-/* Liftlog design system (Calm skin v4 below)
+/* Tri-track design system (Calm skin v4 below)
    Colour: near-black canvas, three raised surfaces, one ink ramp.
    Colour is data only: orange = lifting, blue = steps, green = calories.
    Type: system sans (SF on iOS). Scale 12 / 14 / 15 / 17 / 20 / 30 / 44.
@@ -528,9 +528,37 @@ h2.sh,.dhead h2{font:500 24px/1.2 var(--font-display);letter-spacing:-.01em}
 .cd.today{color:var(--ink)}
 .cd:active{transform:scale(.92)}
 .cd.fut{opacity:.45;cursor:default}
+/* Slow Breathe: completed triangle sides glow on the Progress month calendar */
+.cd svg.gl{overflow:visible}
+.glh{opacity:.9;animation:glb 4.6s ease-in-out infinite;animation-delay:calc(var(--gd,0s) * -4 + var(--sd,0s))}
+.gll{opacity:.45}
+.glf{animation:glb 4.6s ease-in-out infinite;animation-delay:calc(var(--gd,0s) * -4)}
+@keyframes glb{0%,100%{opacity:calc(var(--gmax,1) * .3)}50%{opacity:var(--gmax,1)}}
+html[data-theme="paper"],html[data-theme="mist"]{--gmax:.6}
+@media (prefers-reduced-motion:reduce){.glh,.glf{animation:none;opacity:.7}}
 .cl2{display:flex;gap:var(--sp4);flex-wrap:wrap;margin-top:var(--sp3);font-size:12px;color:var(--ink2)}
 .cl2 span{display:inline-flex;align-items:center;gap:6px}
 .cl2 i{width:9px;height:9px;border-radius:50%}
+/* adaptive completion: rest days, week rail, weekly banner */
+:root{--rest:#D5DFEE;--rest-rgb:213,223,238}
+html[data-theme="paper"],html[data-theme="mist"]{--rest:#66788C;--rest-rgb:102,120,140}
+.cl2 svg{width:11px;height:11px;fill:var(--rest)}
+.wrail{grid-column:1/-1;position:relative;height:2px;border-radius:2px;margin:-2px 8px 4px;background:rgba(var(--ink-rgb),.09)}
+.wrail i{position:absolute;left:0;top:0;bottom:0;width:var(--w);border-radius:2px;background:var(--lift);opacity:.55}
+.wrail.met i{opacity:1;box-shadow:0 0 7px 1px rgba(var(--lift-rgb),.65);animation:glb 4.6s ease-in-out infinite}
+.wkb{margin:2px 0 var(--sp3)}
+.wkt{display:flex;align-items:baseline;gap:8px}
+.wkt b{font:500 26px/1 var(--font-display)}
+.wkt b u{text-decoration:none;font:500 14px var(--font);color:var(--ink2)}
+.wkt span{font-size:13px;color:var(--ink2)}
+.wkt em{margin-left:auto;font:600 11px var(--font);font-style:normal;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2)}
+.wkb.met .wkt em{color:var(--lift)}
+.wpips{display:flex;gap:4px;margin-top:8px}
+.wpips i{flex:1;height:6px;border-radius:3px;background:rgba(var(--ink-rgb),.1)}
+.wpips i.on{background:var(--lift)}
+.wkb.met .wpips i.on{box-shadow:0 0 8px rgba(var(--lift-rgb),.7)}
+.wsub{margin:6px 0 0;font-size:12px;color:var(--ink2)}
+@media (prefers-reduced-motion:reduce){.wrail.met i{animation:none}}
 .wk{display:grid;grid-template-columns:52px repeat(11,minmax(0,1fr)) 38px;align-items:center;gap:3px;margin-top:6px}
 .wk .wl{font-size:12px;color:var(--ink2)}
 .wk .wh{font:600 9px var(--font);color:var(--ink3);text-align:center}
@@ -1073,7 +1101,7 @@ async function garminSync(manual){
   GS.busy=true;if(manual)gStatus('Syncing steps from Garmin…');
   try{
     var mcp=window.claude&&window.claude.use?await window.claude.use('mcp'):null;
-    if(!mcp){gStatus('Garmin sync is not switched on for this app yet. It needs the connector permission added to Liftlog, and it only works when you open Liftlog while signed in to Claude.','err');return}
+    if(!mcp){gStatus('Garmin sync is not switched on for this app yet. It needs the connector permission added to Tri-track, and it only works when you open Tri-track while signed in to Claude.','err');return}
     var desc=null;try{desc=await mcp.describeTool(GSRV,GTOOL)}catch(e){}
     var calls=gInputs(desc&&desc.inputSchema),found=[],i,res;
     for(i=0;i<calls.length;i++){
@@ -1090,7 +1118,7 @@ async function garminSync(manual){
     var c=e&&e.code;
     gStatus(c==='server_not_connected'?'Add the athletedata connector in Claude (Settings, Connectors), connect Garmin inside it, then come back.':
       c==='needs_reauth'?'Reconnect athletedata in Claude Settings, Connectors, then sync again.':
-      (c==='approval_required'||c==='not_in_manifest'||c==='consent_required')?'Allow Liftlog to use athletedata when Claude asks, then tap Sync again.':
+      (c==='approval_required'||c==='not_in_manifest'||c==='consent_required')?'Allow Tri-track to use athletedata when Claude asks, then tap Sync again.':
       c==='blocked_by_policy'?'Your organisation blocks this connector.':
       c==='tool_error'?'athletedata reported an error: '+String(e.message||'').slice(0,140):
       'Could not reach Garmin right now. Try again in a minute.','err');
@@ -1098,11 +1126,11 @@ async function garminSync(manual){
 }
 function garminHtml(){
   var g=S.garmin,on=!!(g&&g.on);
-  return '<h2 class="sh">Garmin steps</h2><p class="note">Liftlog reads your daily step totals from Garmin Connect through the athletedata connector in your Claude account. You never type steps again.</p>'+
+  return '<h2 class="sh">Garmin steps</h2><p class="note">Tri-track reads your daily step totals from Garmin Connect through the athletedata connector in your Claude account. You never type steps again.</p>'+
     '<div class="gstat" id="gm-status" role="status">'+garminStatusHtml()+'</div>'+
-    '<ol class="steps-ol"><li>In Claude, open Settings, then Connectors, and add <b>athletedata</b>.</li><li>Inside athletedata, connect your Garmin account and let your watch sync.</li><li>Tap Sync steps below. Claude asks once to let Liftlog use the connector.</li></ol>'+
+    '<ol class="steps-ol"><li>In Claude, open Settings, then Connectors, and add <b>athletedata</b>.</li><li>Inside athletedata, connect your Garmin account and let your watch sync.</li><li>Tap Sync steps below. Claude asks once to let Tri-track use the connector.</li></ol>'+
     '<div class="actions"><button class="btn accent block" data-a="garminSync">Sync steps now</button></div>'+
-    '<label class="lbl">Sync automatically when I open Liftlog</label><div class="seg" role="group" aria-label="Auto sync"><button class="'+(on?'on':'')+'" data-a="garminAuto" data-v="1">On</button><button class="'+(!on?'on':'')+'" data-a="garminAuto" data-v="0">Off</button></div>'+
+    '<label class="lbl">Sync automatically when I open Tri-track</label><div class="seg" role="group" aria-label="Auto sync"><button class="'+(on?'on':'')+'" data-a="garminAuto" data-v="1">On</button><button class="'+(!on?'on':'')+'" data-a="garminAuto" data-v="0">Off</button></div>'+
     '<p class="note" style="margin-top:10px;font-size:13px">athletedata may need a subscription of its own; check its page in Claude. Only daily step counts are read.</p>';
 }
 function connCard(){
@@ -1126,8 +1154,8 @@ function trainedSet(from,to){
 }
 function monthData(off){
   var n=new Date(),d0=new Date(n.getFullYear(),n.getMonth()+off,1),y=d0.getFullYear(),m=d0.getMonth(),dim=new Date(y,m+1,0).getDate();
-  var now=Date.now(),today=dkey(now),g=stepGoal(),days=[],sd={},wo=0,sets=0,vl=0,stepSum=0,stepN=0,i;
-  S.sessions.forEach(function(s){var t=sessTot(s);if(!t.sets)return;sd[dkey(s.t)]=1;if(s.t>=d0.getTime()&&s.t<new Date(y,m+1,1).getTime()){wo++;sets+=t.sets;vl+=t.vol}});
+  var now=Date.now(),today=dkey(now),g=stepGoal(),days=[],sd={},wc={},wrl=[],wkMap={},wo=0,sets=0,vl=0,stepSum=0,stepN=0,i;
+  S.sessions.forEach(function(s){var t=sessTot(s);if(!t.sets)return;sd[dkey(s.t)]=1;var sw0=weekStart(s.t);wc[sw0]=(wc[sw0]||0)+1;if(s.t>=d0.getTime()&&s.t<new Date(y,m+1,1).getTime()){wo++;sets+=t.sets;vl+=t.vol}});
   var hs=0,hc=0,tr=0,comp=0,tsHit=0,tcHit=0;
   for(i=1;i<=dim;i++){
     var dt=new Date(y,m,i),k=dkey(dt.getTime()),fut=k>today,st=S.steps[k]||0,sh=!fut&&st>=g,ch=!fut&&calHit(k),lf=!!sd[k];
@@ -1136,7 +1164,13 @@ function monthData(off){
     if(ch){hc++;if(k===today)tcHit=1}
     if(lf&&!fut)tr++;
     if(!fut&&S.steps[k]!=null){stepSum+=st;stepN++}
-    days.push({k:k,d:i,dow:(dt.getDay()+6)%7,fut:fut,steps:st,sh:sh,ch:ch,lf:lf,today:k===today});
+    /* daily goals = steps + calories. Lifting is judged per week, never per day. */
+    var ws=weekStart(dt.getTime()),wn=wc[ws]||0,wg=goalFor(ws),wm=wn>=wg,dm=sh&&ch;
+    if(!wkMap[ws]){wkMap[ws]={t:ws,n:wn,g:wg,met:wm,cr:Math.min(wn,wg)/wg,over:Math.max(0,wn-wg),done:addDays(ws,7)<=startOfDay(now),fut:ws>now};wrl.push(wkMap[ws])}
+    /* full: all three. rec: both daily goals met, no workout logged (today only once the week is already met). work: workout logged, a daily goal missed. part: anything else */
+    var ds=fut?'fut':(lf&&dm)?'full':(dm&&!(k===today&&!wm))?'rec':lf?'work':'part';
+    var lbl=ds==='full'?'All goals met':ds==='rec'?'Recovery day':ds==='work'?'Workout logged, '+(!sh&&!ch?'steps and calories goals':!sh?'steps goal':'calories goal')+' missed':'';
+    days.push({k:k,d:i,dow:(dt.getDay()+6)%7,fut:fut,steps:st,sh:sh,ch:ch,lf:lf,today:k===today,ds:ds,l:lbl,ws:ws});
   }
   var goalM=S.goals.muscles||8,weeks=[],pts=0,endM=new Date(y,m+1,1).getTime(),sumN=0;
   for(var wt=weekStart(d0.getTime());wt<endM;wt=addDays(wt,7)){
@@ -1147,7 +1181,7 @@ function monthData(off){
   var dS=comp+tsHit,dC=comp+tcHit;
   return {y:y,m:m,dim:dim,label:d0.toLocaleDateString(undefined,{month:'long',year:'numeric'}),mon:d0.toLocaleDateString(undefined,{month:'short'}).toUpperCase(),days:days,hs:hs,hc:hc,tr:tr,dS:dS,dC:dC,
     rS:dS?hs/dS:0,rC:dC?hc/dC:0,rM:weeks.length?pts/(goalM*weeks.length):0,weeks:weeks,goalM:goalM,avgGroups:weeks.length?sumN/weeks.length:0,
-    wo:wo,sets:sets,vol:vl,avgSteps:stepN?stepSum/stepN:0};
+    wo:wo,sets:sets,vol:vl,avgSteps:stepN?stepSum/stepN:0,wk:wrl,wkMap:wkMap};
 }
 function calStreak(){
   var now=Date.now(),cur=0,i=calHit(dkey(now))?0:1;
@@ -1158,26 +1192,33 @@ function calStreak(){
   });
   return {cur:cur,best:Math.max(best,cur)};
 }
+/* weekly workout target in force for the week starting at wt (history keeps old weeks on the target they were set under) */
+function goalFor(wt){
+  var h=S.goals.wh;
+  if(h&&h.length){var n=null;for(var i=0;i<h.length;i++){if(h[i].t<=wt)n=h[i].n}if(n!=null)return n}
+  return S.goals.weekly;
+}
 function trainStreak(){
-  var goal=S.goals.weekly,per={},cur=0,best=0,run=0;
+  var per={},cur=0,best=0,run=0;
   S.sessions.forEach(function(s){if(sessTot(s).sets){var w=weekStart(s.t);per[w]=(per[w]||0)+1}});
-  var w0=weekStart(Date.now()),w=(per[w0]||0)>=goal?w0:addDays(w0,-7);
-  while((per[w]||0)>=goal&&cur<300){cur++;w=addDays(w,-7)}
+  var w0=weekStart(Date.now()),w=(per[w0]||0)>=goalFor(w0)?w0:addDays(w0,-7);
+  while((per[w]||0)>=goalFor(w)&&cur<300){cur++;w=addDays(w,-7)}
   var ws=Object.keys(per).map(Number).sort(function(a,b){return a-b}),prev=null;
-  ws.forEach(function(t){if(per[t]>=goal){run=(prev!=null&&Math.round((t-prev)/(7*DAY))===1)?run+1:1;prev=t;if(run>best)best=run}else{run=0;prev=null}});
+  ws.forEach(function(t){if(per[t]>=goalFor(t)){run=(prev!=null&&Math.round((t-prev)/(7*DAY))===1)?run+1:1;prev=t;if(run>best)best=run}else{run=0;prev=null}});
   return {cur:cur,best:Math.max(best,cur)};
 }
 /* Tri-edge: one triangle side per daily goal (steps left, calories right, lifting bottom) */
-function triSvg(vals,V,sw,inset,cls,vbs){
-  var sides=[[V[2],V[0]],[V[0],V[1]],[V[1],V[2]]],h='',all=true;
+function triSvg(vals,V,sw,inset,cls,vbs,glow){
+  var sides=[[V[2],V[0]],[V[0],V[1]],[V[1],V[2]]],h='',all=true,full=!!glow&&vals.every(function(v){return v.p>=.999});
   vals.forEach(function(v,i){
     var a=sides[i][0],b=sides[i][1],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.sqrt(dx*dx+dy*dy),ux=dx/len,uy=dy/len,p=clamp(v.p,0,1);
     var d='M'+(a[0]+ux*inset).toFixed(1)+' '+(a[1]+uy*inset).toFixed(1)+'L'+(b[0]-ux*inset).toFixed(1)+' '+(b[1]-uy*inset).toFixed(1);
     if(p<.999)all=false;
     h+='<path d="'+d+'" pathLength="100" fill="none" stroke-width="'+sw+'" stroke-linecap="round" style="stroke:'+v.c+';stroke-opacity:.2"/>';
+    if(glow&&p>=.999)h+='<path class="glh" d="'+d+'" fill="none" stroke-width="'+(sw*2.3).toFixed(1)+'" stroke-linecap="round" filter="url(#glB)" style="stroke:'+v.c+';--sd:'+(full?0:i*.9)+'s"/><path class="gll" d="'+d+'" fill="none" stroke-width="'+(sw*1.35).toFixed(1)+'" stroke-linecap="round" filter="url(#glS)" style="stroke:'+v.c+'"/>';
     if(p>.004)h+='<path'+(cls?' class="'+cls+'"':'')+' d="'+d+'" pathLength="100" fill="none" stroke-width="'+sw+'" stroke-linecap="round" stroke-dasharray="'+(p*100).toFixed(1)+' 100" style="stroke:'+v.c+'"/>';
   });
-  if(all)h='<polygon points="'+V.map(function(p){return p.join(',')}).join(' ')+'" style="fill:var(--ink);fill-opacity:.1"/>'+h;
+  if(all){var pts=V.map(function(p){return p.join(',')}).join(' ');h=(glow?'<polygon class="glf" points="'+pts+'" fill="url(#glH)" fill-opacity=".3"/><polygon class="glf" points="'+pts+'" fill="url(#glV)" fill-opacity=".34"/>':'<polygon points="'+pts+'" style="fill:var(--ink);fill-opacity:.1"/>')+h}
   return h;
 }
 function ringsSvg(vals,c1,c2){
@@ -1185,12 +1226,38 @@ function ringsSvg(vals,c1,c2){
   h+=triSvg(vals,V,15,20,'tf');
   return h+'<text class="rc1" x="100" y="112">'+esc(c1)+'</text><text class="rc2" x="100" y="136">'+esc(c2)+'</text></svg>';
 }
+/* rest day: both daily goals met, no workout logged. Bottom side stays quiet, a small crescent marks the rest. */
+function recMark(V){
+  return '<polygon points="'+V.map(function(p){return p.join(',')}).join(' ')+'" style="fill:var(--ink);fill-opacity:.07"/><path d="M20.04 19.4A3.6 3.6 0 1 0 23.3 24.44A3 3 0 0 1 20.04 19.4Z" style="fill:var(--rest);fill-opacity:.9"/>';
+}
+function restLegend(){
+  return '<span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M5 1.2A5 5 0 1 0 10.8 7.6A4.2 4.2 0 0 1 5 1.2Z"/></svg>Rest day</span>';
+}
+function weekRail(w){
+  if(!w||w.fut)return '';
+  return '<div class="wrail'+(w.met?' met':'')+'" role="img" aria-label="Week of '+new Date(w.t).toLocaleDateString(undefined,{month:'short',day:'numeric'})+': '+w.n+' of '+w.g+' workouts'+(w.met?', goal met':'')+'"><i style="--w:'+(w.cr*100).toFixed(1)+'%"></i></div>';
+}
+function weekBanner(D,off){
+  var n,of,met,unit,txt,sub='',on,tot;
+  if(off===0){
+    var w=D.wkMap[weekStart(Date.now())];if(!w)return '';
+    n=w.n;of=w.g;met=w.met;on=Math.min(n,of);tot=of;unit='workouts this week';
+    txt=met?'Goal met':(of-n)+' to go';
+    sub=met?'Training goal met'+(w.over?' with '+w.over+' extra':'')+'. Rest days from here are part of the plan.':'';
+  }else{
+    var ds=D.wk.filter(function(x){return x.done});if(!ds.length)return '';
+    n=ds.filter(function(x){return x.met}).length;of=ds.length;met=n===of;on=n;tot=of;unit='weeks at target';txt=met?'Every week':'';
+  }
+  var pips='';for(var i=0;i<tot;i++)pips+='<i'+(i<on?' class="on"':'')+'></i>';
+  return '<div class="wkb'+(met?' met':'')+'" role="group" aria-label="'+(off===0?'Weekly training':'Weeks at target')+': '+n+' of '+of+(met?', goal met':'')+'"><div class="wkt"><b class="num">'+n+'<u>/'+of+'</u></b><span>'+unit+'</span><em>'+txt+'</em></div><div class="wpips" aria-hidden="true">'+pips+'</div>'+(sub?'<p class="wsub">'+sub+'</p>':'')+'</div>';
+}
 function dayCell(d,g){
-  var V=[[20,5],[35.5,32],[4.5,32]],h='<svg viewBox="0 0 40 40" aria-hidden="true">';
-  h+=triSvg([{p:d.fut?0:d.steps/g,c:'var(--steps)'},{p:d.ch?1:0,c:'var(--fuel)'},{p:d.lf?1:0,c:'var(--lift)'}],V,3.4,5.5,'');
+  var V=[[20,5],[35.5,32],[4.5,32]],h='<svg class="gl" viewBox="0 0 40 40" aria-hidden="true" style="--gd:'+(d.d*.04).toFixed(2)+'s">';
+  h+=triSvg([{p:d.fut?0:d.steps/g,c:'var(--steps)'},{p:d.ch?1:0,c:'var(--fuel)'},{p:d.lf?1:0,c:'var(--lift)'}],V,3.4,5.5,'',null,true);
+  if(d.ds==='rec')h+=recMark(V);
   if(d.today)h+='<circle cx="20" cy="20" r="19.3" fill="none" stroke-width="1" style="stroke:var(--ink);stroke-opacity:.55"/>';
   h+='</svg>';
-  return '<button class="cd'+(d.today?' today':'')+(d.fut?' fut':'')+'"'+(d.fut?' disabled':' data-a="dayInfo" data-k="'+d.k+'"')+' aria-label="'+d.k+'">'+h+'<span>'+d.d+'</span></button>';
+  return '<button class="cd'+(d.today?' today':'')+(d.fut?' fut':'')+'"'+(d.fut?' disabled':' data-a="dayInfo" data-k="'+d.k+'"')+' data-s="'+(d.ds||'')+'" data-l="'+esc(d.l||'')+'" aria-label="'+d.k+(d.l?', '+esc(d.l):'')+'">'+h+'<span>'+d.d+'</span></button>';
 }
 function deltaChip(a,b,unit,pts){
   var df=a-b;if(!isFinite(df))return '';
@@ -1220,9 +1287,10 @@ function progressDash(){
       '<div><span>Calories</span><b class="num">'+cs.cur+'<u>d</u></b><small>Best '+cs.best+'</small></div>'+
       '<div><span>Training</span><b class="num">'+ts.cur+'<u>wk</u></b><small>Best '+ts.best+'</small></div></div>'+
       '<p class="pnote">Training streak counts weeks with '+S.goals.weekly+' or more workouts.</p></section>';
-    h+='<section class="glass card"><div class="sec"><h3>Daily triangles</h3><span class="note">'+D.mon+'</span></div><div class="cal">'+['M','T','W','T','F','S','S'].map(function(x){return '<span class="cw">'+x+'</span>'}).join('');
+    h+='<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><filter id="glB" filterUnits="userSpaceOnUse" x="-20" y="-20" width="80" height="80"><feGaussianBlur stdDeviation="2.9"/></filter><filter id="glS" filterUnits="userSpaceOnUse" x="-20" y="-20" width="80" height="80"><feGaussianBlur stdDeviation=".8"/></filter><linearGradient id="glH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--steps)"/><stop offset="1" style="stop-color:var(--fuel)"/></linearGradient><linearGradient id="glV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" style="stop-color:var(--lift)"/></linearGradient></defs></svg><section class="glass card"><div class="sec"><h3>Daily triangles</h3><span class="note">'+D.mon+'</span></div>'+weekBanner(D,off)+'<div class="cal">'+['M','T','W','T','F','S','S'].map(function(x){return '<span class="cw">'+x+'</span>'}).join('');
     for(var i=0;i<D.days[0].dow;i++)h+='<span></span>';
-    h+=D.days.map(function(d){return dayCell(d,g)}).join('')+'</div><div class="cl2"><span><i style="background:var(--steps)"></i>Steps</span><span><i style="background:var(--fuel)"></i>Calories</span><span><i style="background:var(--lift)"></i>Lifted</span></div><p class="pnote">Tap a day for details. Left side is steps, right is calories, bottom is lifting. All three fills the triangle.</p></section>';
+    D.days.forEach(function(d,j){h+=dayCell(d,g);if(d.dow===6||j===D.days.length-1)h+=weekRail(D.wkMap[d.ws])});
+    h+='</div><div class="cl2"><span><i style="background:var(--steps)"></i>Steps</span><span><i style="background:var(--fuel)"></i>Calories</span><span><i style="background:var(--lift)"></i>Lifted</span>'+restLegend()+'</div><p class="pnote">Tap a day for details. Left side is steps, right is calories, bottom is lifting. A side glows when its goal is met, and all three lights the whole triangle. Steps and calories met without a workout marks a rest day. The line under each week fills as you log workouts and glows once your weekly target is met.</p></section>';
     var hdr='<span></span>'+MUSCLES.map(function(m){return '<span class="wh">'+m.name.slice(0,2)+'</span>'}).join('')+'<span></span>';
     h+='<section class="glass card"><div class="sec"><h3>Muscle groups by week</h3><span class="note">Goal '+D.goalM+'</span></div>'+
       (D.weeks.length?'<div class="wk">'+hdr+D.weeks.map(function(w){return '<span class="wl">'+new Date(w.t).toLocaleDateString(undefined,{month:'short',day:'numeric'})+'</span>'+MUSCLES.map(function(m){return '<i class="'+(w.set[m.id]?'on':'')+'" title="'+m.name+'"></i>'}).join('')+'<b class="num'+(w.hit?' hit':'')+'">'+w.n+'/'+D.goalM+'</b>'}).join('')+'</div>':'<p class="note">No weeks yet this month.</p>')+
@@ -1283,7 +1351,7 @@ function paceText(P){
   return 'About '+r1(v)+' '+S.unit+' per week '+(P.delta<0?'down':'up');
 }
 
-/* ---------- targets: you set them, Liftlog only tracks them ---------- */
+/* ---------- targets: you set them, Tri-track only tracks them ---------- */
 var OB=null;
 var CAL={p:4,c:4,f:9};
 var TG={mode:'g',ctx:'sheet',k:'',p:'',c:'',f:'',sg:10000,est:null};
@@ -1305,7 +1373,7 @@ function tgForm(){
     '<p class="note tg-warn" id="tg-warn" hidden>That is lower than most adults eat in a day. A doctor or registered dietitian can help you choose a target that fits you.</p>'+
     '<div class="chips" style="margin-top:12px"><span class="tg-lbl">Starting splits</span>'+[[30,40,30],[35,35,30],[25,45,30]].map(function(q){return '<button class="chip" data-a="tgSplit" data-s="'+q.join(',')+'">P'+q[0]+' · C'+q[1]+' · F'+q[2]+'</button>'}).join('')+'</div>'+
     '<button class="link" data-a="tgEst" style="padding-left:0;margin-top:4px">Estimate maintenance calories (optional)</button>'+
-    '<p class="note" style="font-size:13px">Leave a macro blank to log it without a target. These are your numbers. Liftlog tracks them and never changes them for you. It is not medical advice, so check with a doctor or registered dietitian before changing how you eat.</p>';
+    '<p class="note" style="font-size:13px">Leave a macro blank to log it without a target. These are your numbers. Tri-track tracks them and never changes them for you. It is not medical advice, so check with a doctor or registered dietitian before changing how you eat.</p>';
 }
 function tgLive(){
   tgRead();var g=tgGrams(),k=g.k,m=TG.mode,gi=function(i){return document.getElementById(i)};
@@ -1319,7 +1387,7 @@ function tgLive(){
   if(w)w.hidden=!(k>0&&k<1200);
 }
 function tgSheetHtml(){
-  return '<h2 class="sh">Your targets</h2><p class="note">Set the daily numbers you want to track against. Liftlog counts toward them and never changes them for you.</p>'+tgForm()+
+  return '<h2 class="sh">Your targets</h2><p class="note">Set the daily numbers you want to track against. Tri-track counts toward them and never changes them for you.</p>'+tgForm()+
     '<div class="btnrow"><button class="btn" data-a="closeSheet">Cancel</button><button class="btn accent" data-a="tgSave">Save</button></div>';
 }
 function openTargets(){tgLoad();TG.ctx='sheet';openSheet(tgSheetHtml());tgLive()}
@@ -1402,13 +1470,13 @@ function obSave(){
 function obHtml(){
   var s=OB.step,u=S.unit,h='<div class="onbin"><div class="dots">'+[0,1].map(function(i){return '<i class="'+(i<=s?'on':'')+'"></i>'}).join('')+'</div>';
   if(s===0){
-    h+='<div><p class="eyebrow">Welcome to Liftlog</p><h1>Let\'s get you set up</h1><p class="note" style="margin-top:8px">Log workouts, food and steps, and track them against goals you choose.</p></div>'+
+    h+='<div><p class="eyebrow">Welcome to Tri-track</p><h1>Let\'s get you set up</h1><p class="note" style="margin-top:8px">Log workouts, food and steps, and track them against goals you choose.</p></div>'+
       '<div><label class="lbl" for="ob-name" style="margin-top:0">First name</label><input id="ob-name" class="inp" maxlength="30" autocomplete="given-name" placeholder="What should we call you?" value="'+esc(OB.name||'')+'"></div>'+
       '<div class="seg" role="group" aria-label="Units"><button class="'+(u==='lb'?'on':'')+'" data-a="obUnit" data-u="lb">lb</button><button class="'+(u==='kg'?'on':'')+'" data-a="obUnit" data-u="kg">kg</button></div>'+
       '<div><label class="lbl" for="ob-w" style="margin-top:0">Today\'s weight ('+u+', optional)</label><input id="ob-w" class="inp" type="number" inputmode="decimal" value="'+(OB.kg?r1(wdisp(OB.kg)):'')+'"></div>'+
       '<div class="actions"><button class="btn accent block" data-a="obNext">Continue</button>'+(S.me?'<button class="link" data-a="obClose">Cancel</button>':'<button class="link" data-a="obSkip">Skip for now</button>')+'</div>';
   }else{
-    h+='<div><h1>Your daily targets</h1><p class="note" style="margin-top:8px">Type your own calories and macros, and change them any time. Liftlog tracks your numbers and never adjusts them.</p></div>'+
+    h+='<div><h1>Your daily targets</h1><p class="note" style="margin-top:8px">Type your own calories and macros, and change them any time. Tri-track tracks your numbers and never adjusts them.</p></div>'+
       '<section class="glass card">'+tgForm()+'</section>'+
       '<div class="goal" style="border:0;padding:0"><div class="hrow"><span>Daily step goal<small>You can change this any time</small></span><div class="stepper"><button data-a="obStepG" data-d="-500" aria-label="Lower">−</button><b class="num" id="ob-sg">'+fmt(TG.sg)+'</b><button data-a="obStepG" data-d="500" aria-label="Raise">+</button></div></div></div>'+
       '<div class="btnrow"><button class="btn" data-a="obBack">Back</button><button class="btn accent" data-a="obStart">Save and start</button></div>'+
@@ -1662,7 +1730,7 @@ function scanBlocked(name){
   else if(name==='NotReadableError')m='The camera is being used by another app. Close it and try again.';
   else if(name==='nodev')m='This browser view cannot open a live camera.';
   else m='Live camera is blocked in this view. It is either turned off for this page or this embedded view does not allow it.';
-  scMsg(m+' Take a photo of the barcode and Liftlog will read it, or type the digits.');
+  scMsg(m+' Take a photo of the barcode and Tri-track will read it, or type the digits.');
   var b=el.querySelector('.sc-act .btn');if(b)b.classList.add('pri');
   if(SC)SC.done=true;
 }
@@ -1819,7 +1887,7 @@ function photoSheetHtml(){
     '<div class="phprev" id="ph-prev">'+phPreview()+'</div></div>'+
     '<label class="btn block filebtn" for="ph-file">'+(p?'Replace':'Upload')+' '+PHV+' photo</label><input id="ph-file" type="file" accept="image/*" hidden>'+
     (p?PHS.map(function(g){return '<p class="sgrp">'+g[0]+'</p>'+g[1].map(function(r){return phSlider(p,r)}).join('')}).join('')+
-      '<div class="btnrow"><button class="btn" data-a="phReset">Reset fit</button><button class="btn accent" data-a="closeSheet">Done</button></div><div class="actions"><button class="link danger" data-a="phRemove">Remove photo</button></div>':'<p class="note" style="margin-top:12px">Your photo is stored privately in your Liftlog account.</p>');
+      '<div class="btnrow"><button class="btn" data-a="phReset">Reset fit</button><button class="btn accent" data-a="closeSheet">Done</button></div><div class="actions"><button class="link danger" data-a="phRemove">Remove photo</button></div>':'<p class="note" style="margin-top:12px">Your photo is stored privately in your Tri-track account.</p>');
 }
 function phPreview(){var r=muscleStats(ui.period),mx=1;Object.keys(r.st).forEach(function(k){mx=Math.max(mx,r.st[k].sets)});return bodySvg(r.st,mx,null,PHV,'pv',true)}
 function openPhoto(){PHV='front';openSheet(photoSheetHtml())}
@@ -2317,7 +2385,7 @@ function act2(a,t,e){
       var dk=d.k,names={},dd=keyDate(dk),T2=dayTotals(dk);
       S.sessions.forEach(function(s){if(dkey(s.t)!==dk)return;s.ex.forEach(function(x){var e=EX[x.e];if(x.s.length&&e&&e.muscle!=='other')names[e.muscle]=1})});
       var ml=Object.keys(names).map(function(m){return MNAME[m]});
-      toast(dd.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' · '+fmt(S.steps[dk]||0)+' steps · '+(T2.k?fmt(Math.round(T2.k))+' kcal':'no food')+(ml.length?' · '+ml.join(', '):''));
+      toast(dd.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' · '+fmt(S.steps[dk]||0)+' steps · '+(T2.k?fmt(Math.round(T2.k))+' kcal':'no food')+(ml.length?' · '+ml.join(', '):'')+(d.l?' · '+d.l:''));
       break;
     }
     case 'scanToday':FP.from=ui.tab;FP.meal=mealByHour();initWhen(FP.meal);openScan();break;
@@ -2347,7 +2415,7 @@ function act2(a,t,e){
     case 'expRange':EXP.range=d.r;setSheet(exportHtml());break;
     case 'expCopy':copyText(EXP.txt).then(function(ok){toast(ok?'Copied':'Could not copy')});break;
     case 'expDl':{
-      var jn=EXP.kind==='json',nm2=jn?'liftlog-backup-'+dkey(Date.now())+'.json':'liftlog-'+dkey(Date.now())+'.md';
+      var jn=EXP.kind==='json',nm2=jn?'tri-track-backup-'+dkey(Date.now())+'.json':'tri-track-'+dkey(Date.now())+'.md';
       downloadText(nm2,EXP.txt,jn?'application/json':'text/markdown',function(ok,msg){toast(ok?'Saved '+nm2:msg)});
       break;
     }
@@ -2387,7 +2455,7 @@ document.addEventListener('change',function(e){
       var o=JSON.parse(txt);
       if(!o||o.app!=='liftlog'||!Array.isArray(o.sessions)||!Array.isArray(o.exercises))throw new Error('bad');
       ask('Add the contents of this backup ('+o.sessions.length+' workouts) to the app? Nothing existing is deleted.','Restore',function(){var n=restoreBackup(o);closeSheet();render(true);toast('Restored '+n+' workouts')});
-    }).catch(function(){toast('That is not a Liftlog backup file')});
+    }).catch(function(){toast('That is not a Tri-track backup file')});
     t.value='';
   }else if(t.id==='lb-file'){
     readLabel(f);
@@ -2734,7 +2802,7 @@ function buildExport(){
   var keys=Object.keys(set).filter(function(k){return k>=cut}).sort().reverse();
   if(EXP.range==='1')return mdDay(dkey(Date.now()),true)||'# '+dkey(Date.now())+'\n\nNothing logged yet today.\n';
   var out=keys.map(function(k){return mdDay(k,false)}).filter(Boolean);
-  return '# Liftlog\n\n'+(out.length?out.join('\n\n'):'Nothing logged in this range.\n');
+  return '# Tri-track\n\n'+(out.length?out.join('\n\n'):'Nothing logged in this range.\n');
 }
 function exportHtml(){
   var md=EXP.kind==='md';EXP.txt=buildExport();
@@ -2986,7 +3054,7 @@ function act(a,t,e){
       break;
     }
     case 'unit':if(S.unit!==d.u){S.unit=d.u;save('profile');render(true)}break;
-    case 'weekly':S.goals.weekly=clamp(S.goals.weekly+(+d.d),1,7);save('profile');render(true);break;
+    case 'weekly':{var wo0=S.goals.weekly,wn0=clamp(wo0+(+d.d),1,7);if(wn0!==wo0){var wh0=S.goals.wh=S.goals.wh||[{t:0,n:wo0}],ww0=weekStart(Date.now());if(wh0[wh0.length-1].t===ww0)wh0[wh0.length-1].n=wn0;else wh0.push({t:ww0,n:wn0});S.goals.weekly=wn0}save('profile');render(true);break}
     case 'addGoal':openPicker('goal');break;
     case 'saveGoal':{
       var inp=$('#gl-t'),tv=parseFloat(inp.value);if(!(tv>0)){inp.focus();break}
@@ -3077,7 +3145,7 @@ function youProfile(){
     var lc=S.checkins.length?S.checkins[S.checkins.length-1]:null;
     if(lc)h+='<div class="goal"><div class="hrow"><span>Last check-in<small>'+dlabel(lc.t)+(lc.rate!=null?' · '+(lc.rate>0?'+':'')+lc.rate.toFixed(2)+'% per week':'')+'</small></span></div></div>';
   }else h+='<p class="note">Set your own calorie and macro targets to track against.</p>';
-  h+='<div class="goal"><div class="btnrow" style="margin-top:0"><button class="btn" data-a="targets">'+(P?'Edit targets':'Set targets')+'</button>'+(P?'<button class="btn" data-a="vibe">Check in now</button>':'')+'</div><p class="note" style="margin-top:12px;font-size:13px">Liftlog tracks the targets you set. It does not prescribe calories or give medical advice. Check with a doctor or registered dietitian before changing how you eat.</p></div>';
+  h+='<div class="goal"><div class="btnrow" style="margin-top:0"><button class="btn" data-a="targets">'+(P?'Edit targets':'Set targets')+'</button>'+(P?'<button class="btn" data-a="vibe">Check in now</button>':'')+'</div><p class="note" style="margin-top:12px;font-size:13px">Tri-track tracks the targets you set. It does not prescribe calories or give medical advice. Check with a doctor or registered dietitian before changing how you eat.</p></div>';
   h+='<div class="goal"><div class="hrow"><span>Workouts per week<small>Counts toward your streaks</small></span><div class="stepper"><button data-a="weekly" data-d="-1" aria-label="Fewer workouts">−</button><b>'+S.goals.weekly+'</b><button data-a="weekly" data-d="1" aria-label="More workouts">+</button></div></div></div>';
   h+=muscleGoalRow();
   h+='<div class="goal"><div class="hrow"><span>Daily step goal<small>Your streak counts days at or above this</small></span><div class="stepper"><button data-a="stepGoal" data-d="-500" aria-label="Lower goal">−</button><b class="num">'+fmt(stepGoal())+'</b><button data-a="stepGoal" data-d="500" aria-label="Raise goal">+</button></div></div></div></section>';
@@ -3089,7 +3157,7 @@ function youProfile(){
     togRow('Missing steps reminder','A small notice on Today when a day has no steps','nudge')+
     togRow('Daily fun fact','Study-backed facts on the Today screen','facts')+
     '<div class="goal"><div class="hrow"><span>Fitness facts and FAQs<small>Walking, lifting, nutrition</small></span><button class="btn sm" data-a="factsOpen">Open</button></div></div></section>';
-  h+='<section class="glass card"><div class="sec"><h3>About</h3></div><div class="goal"><div class="hrow"><span>Storage<small>'+(sync==='synced'?'Saved to your Claude account':sync==='error'?'Could not reach your account; saved on this device':'Saved on this device')+'</small></span></div></div><p class="note" style="font-size:13px;margin-top:10px">Liftlog v6. '+CREDIT+'</p></section>';
+  h+='<section class="glass card"><div class="sec"><h3>About</h3></div><div class="goal"><div class="hrow"><span>Storage<small>'+(sync==='synced'?'Saved to your Claude account':sync==='error'?'Could not reach your account; saved on this device':'Saved on this device')+'</small></span></div></div><p class="note" style="font-size:13px;margin-top:10px">Tri-track v6. '+CREDIT+'</p></section>';
   return h;
 }
 function youLook(){
@@ -3097,7 +3165,7 @@ function youLook(){
 }
 var CREDIT='Food data: USDA FoodData Central, SR Legacy (public domain), via the TempoLife dataset (CC-BY-4.0).';
 function stepsFileCard(){
-  return '<section class="glass card"><div class="sec"><h3>Steps from Obsidian or a file</h3></div><p class="note">Choose your daily notes (or one CSV). Liftlog reads a steps line from each, such as <b>steps: 8123</b> or <b>steps:: 8123</b>, and fills in every day at once.</p><div class="actions" style="align-items:stretch"><button class="btn accent block" data-a="obsPick">Choose notes or CSV</button><button class="link" data-a="obsHelp">Set up the free daily automation</button></div></section>';
+  return '<section class="glass card"><div class="sec"><h3>Steps from Obsidian or a file</h3></div><p class="note">Choose your daily notes (or one CSV). Tri-track reads a steps line from each, such as <b>steps: 8123</b> or <b>steps:: 8123</b>, and fills in every day at once.</p><div class="actions" style="align-items:stretch"><button class="btn accent block" data-a="obsPick">Choose notes or CSV</button><button class="link" data-a="obsHelp">Set up the free daily automation</button></div></section>';
 }
 function youData(){
   return dataCard()+stepsFileCard()+'<section class="glass card"><div class="sec"><h3>Credits</h3></div><p class="note" style="font-size:13px">'+CREDIT+'</p></section>';
@@ -3113,10 +3181,10 @@ function renderYou(){
   var sc=el.scrollTop;el.classList.add('on');el.innerHTML=youHtml();el.scrollTop=sc;
 }
 function obsHelpHtml(){
-  return '<h2 class="sh">Free daily steps to Obsidian</h2><p class="note">A web page cannot read your Obsidian vault on its own, so this is the free route that comes closest: your iPhone writes steps into Obsidian every night, and Liftlog imports the notes in one tap.</p>'+
+  return '<h2 class="sh">Free daily steps to Obsidian</h2><p class="note">A web page cannot read your Obsidian vault on its own, so this is the free route that comes closest: your iPhone writes steps into Obsidian every night, and Tri-track imports the notes in one tap.</p>'+
     '<ol class="steps-ol"><li>In Garmin Connect, open More, Settings, Connected apps, Apple Health and allow Steps. (Garmin users reported sync gaps after iOS 26, so check Health shows your Garmin steps. Your iPhone also counts steps itself.)</li>'+
     '<li>In the Shortcuts app, create an Automation at 11:30 pm that runs immediately: Find Health Samples (Steps, today), Calculate Statistics (Sum), Text <b>steps: [Sum]</b>, then Obsidian’s Append to Daily Note action.</li>'+
-    '<li>When you open Liftlog, go to You, Data, Choose notes or CSV, and select your latest daily notes. Existing days are updated, nothing is deleted.</li></ol>'+
+    '<li>When you open Tri-track, go to You, Data, Choose notes or CSV, and select your latest daily notes. Existing days are updated, nothing is deleted.</li></ol>'+
     '<p class="note" style="font-size:13px">In the App Store version, steps arrive on their own from Apple Health, with no import step.</p>';
 }
 function parseObs(name,text){
@@ -3307,7 +3375,7 @@ function handleCode(code){
 }
 function openUnknown(code){
   UB=code;
-  var why=NETOK===false?'Online product databases cannot be reached from here, so Liftlog has no match for it yet. ':'It was not found in the online databases. ';
+  var why=NETOK===false?'Online product databases cannot be reached from here, so Tri-track has no match for it yet. ':'It was not found in the online databases. ';
   var h='<h2 class="sh">New product</h2><p class="note">Barcode '+esc(bcShow(String(code)))+' was read correctly. '+why+'Add it once and it logs in one tap from then on.</p><div class="opts">'+
     '<button class="opt" data-a="ucLabel"><b>Photograph the nutrition label</b>Claude reads the numbers for you</button>'+
     '<button class="opt" data-a="ucSearch"><b>Match it to a database food</b>Pick a USDA food and attach this barcode</button>'+
