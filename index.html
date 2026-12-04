@@ -10,10 +10,18 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tri-track">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://world.openfoodfacts.org https://api.nal.usda.gov; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"DM Sans";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/dm-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"DM Sans";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/dm-sans-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"DM Sans";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/dm-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"DM Sans";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/dm-sans-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Fraunces";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/fraunces-latin-opsz-normal.woff2) format("woff2-variations"),url(fonts/fraunces-latin-opsz-normal.woff2) format("woff2")}
+</style>
 <style>/* ===== themes (v5) ===== */
 :root,html[data-theme="calm"]{--bg:#0F1F1A;--sheet:#142922;--s1:#1A332B;--s2:#234239;--s3:#2F4D42;--ink:#EEE8D8;--ink2:#B7B8A8;--ink3:#9DB3A5;--lift:#E8A27A;--steps:#86BFD1;--fuel:#A9C7A0;--warn:#F0958C;--bg-rgb:15,31,26;--ink-rgb:238,232,216;--lift-rgb:232,162,122;--steps-rgb:134,191,209;--fuel-rgb:169,199,160;--on-accent:#0F1F1A}
 html[data-theme="midnight"]{--bg:#0B1020;--sheet:#10172B;--s1:#151C33;--s2:#1E2744;--s3:#2A3558;--ink:#E8ECFA;--ink2:#A9B2D0;--ink3:#8791B5;--lift:#FF9F6E;--steps:#6EC1FF;--fuel:#A99BFF;--warn:#FF8A9A;--bg-rgb:11,16,32;--ink-rgb:232,236,250;--lift-rgb:255,159,110;--steps-rgb:110,193,255;--fuel-rgb:169,155,255;--on-accent:#0B1020}
@@ -2304,6 +2312,7 @@ function act2(a,t,e){
       break;
     }
     case 'impUnit':IMP.unit=d.u;IMP.unitSet=1;setSheet(importHtml());break;
+    case 'licences':openSheet(licencesHtml());break;
     case 'saveRetry':if(saveLocal())toast('Saved');break;
     case 'saveBackup':YOU.open=false;renderYou();EXP={kind:'json',range:'all',txt:''};openSheet(exportHtml());break;
     case 'wipe':ask('Delete all Tri-track data on this iPhone? Workouts, food, steps, weights, photos and settings are removed. This cannot be undone.','Delete everything',function(){
@@ -3154,15 +3163,28 @@ function youProfile(){
     togRow('Missing steps reminder','A small notice on Today when a day has no steps','nudge')+
     togRow('Daily fun fact','Study-backed facts on the Today screen','facts')+
     '<div class="goal"><div class="hrow"><span>Fitness facts and FAQs<small>Walking, lifting, nutrition</small></span><button class="btn sm" data-a="factsOpen">Open</button></div></div></section>';
-  h+='<section class="glass card"><div class="sec"><h3>About</h3></div><div class="goal"><div class="hrow"><span>Storage<small>Saved only on this iPhone. Make a backup file regularly.</small></span></div></div><p class="note" style="font-size:13px;margin-top:10px">Tri-track v6. '+CREDIT+'</p></section>';
+  h+='<section class="glass card"><div class="sec"><h3>About</h3></div><div class="goal"><div class="hrow"><span>Storage<small>Saved only on this iPhone. Make a backup file regularly.</small></span></div></div><div class="goal"><div class="hrow"><span>Licences and data sources<small>Open-source software and food data</small></span><button class="btn sm" data-a="licences">Open</button></div></div><p class="note" style="font-size:13px;margin-top:10px">Tri-track v7. '+CREDIT+'</p></section>';
   return h;
 }
 function youLook(){
   return themeCard()+'<section class="glass card"><div class="sec"><h3>Today screen</h3></div>'+togRow('Daily fun fact card','Show a study-backed fact under the body map','facts')+'<p class="note" style="font-size:13px;margin-top:10px">Progress graphic: Tri-edge triangle. Each side is one daily goal.</p></section>';
 }
-var CREDIT='Food data: USDA FoodData Central, SR Legacy (public domain), via the TempoLife dataset (CC-BY-4.0).';
+var CREDIT='Food data: USDA FoodData Central, SR Legacy (public domain), via the TempoLife dataset (CC-BY-4.0). Barcode lookups: Open Food Facts (ODbL).';
+function licencesHtml(){
+  var L=[
+    ['ZXing barcode decoder','Apache License 2.0','Copyright ZXing authors. Used to read barcodes on this iPhone, with no upload.','https://github.com/zxing/zxing/blob/master/LICENSE'],
+    ['Open Food Facts','Open Database License (ODbL) 1.0; product content under the Database Contents License','Product names and nutrition values found by barcode come from Open Food Facts contributors.','https://world.openfoodfacts.org/terms-of-use'],
+    ['USDA FoodData Central','Public domain (CC0 1.0)','The built-in food list (SR Legacy) and branded-food barcode matches come from the U.S. Department of Agriculture.','https://fdc.nal.usda.gov/'],
+    ['TempoLife food dataset','Creative Commons Attribution 4.0 (CC BY 4.0)','The built-in food list was prepared from USDA SR Legacy by the TempoLife dataset.','https://creativecommons.org/licenses/by/4.0/'],
+    ['DM Sans','SIL Open Font License 1.1','Copyright The DM Sans Project Authors.','fonts/OFL-DM-Sans.txt'],
+    ['Fraunces','SIL Open Font License 1.1','Copyright The Fraunces Project Authors.','fonts/OFL-Fraunces.txt']
+  ];
+  return '<h2 class="sh">Licences and data sources</h2><p class="note">Tri-track is built with these open-source projects and open data sets.</p><div style="height:8px"></div>'+
+    L.map(function(x){return '<div class="goal"><b style="font-family:var(--font-display)">'+esc(x[0])+'</b><p class="note" style="font-size:13px;margin-top:4px">'+esc(x[1])+'. '+esc(x[2])+' <a href="'+esc(x[3])+'" target="_blank" rel="noopener" style="color:var(--fuel)">Licence</a></p></div>'}).join('')+
+    '<p class="note" style="font-size:13px;margin-top:12px">Nutrition values are estimates. Check them against the product label.</p>';
+}
 function youData(){
-  return dataCard()+'<section class="glass card"><div class="sec"><h3>Credits</h3></div><p class="note" style="font-size:13px">'+CREDIT+'</p></section>';
+  return dataCard()+'<section class="glass card"><div class="sec"><h3>Credits</h3></div><p class="note" style="font-size:13px">'+CREDIT+'</p><div class="actions" style="margin-top:6px"><button class="link" data-a="licences">Licences and data sources</button></div></section>';
 }
 function youHtml(){
   var T=[['profile','Profile'],['look','Look'],['data','Data']];
@@ -3285,12 +3307,14 @@ function dbRows(nq,act){act=act||'foodPick';
 }
 /* barcode: saved products, then online (when the host allows it), then teach it once */
 var NETOK=null,NETT=0,UB=null;
+/* USDA FoodData Central API key. DEMO_KEY is heavily rate limited; replace it with a free key from https://api.data.gov/signup/ before release. */
+var USDA_KEY='DEMO_KEY',FDC_LIMIT=0;
 var bcPad=function(c){c=String(c).replace(/\D/g,'');return c.length>8&&c.length<13?c.padStart(13,'0'):c};
 function netBlocked(){return NETOK===false&&Date.now()-NETT<45000}
 async function fetchJson(url,ms){
   var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},ms||4500);
-  try{var r=await fetch(url,{signal:ctl.signal});clearTimeout(to);NETOK=true;if(!r.ok)return null;return await r.json()}
-  catch(e){clearTimeout(to);if(NETOK!==true){NETOK=false;NETT=Date.now()}return null}
+  try{var r=await fetch(url,{signal:ctl.signal});clearTimeout(to);NETOK=true;if(r.status===429||r.status===403){FDC_LIMIT=Date.now();return null}if(!r.ok)return null;return await r.json()}
+  catch(e){clearTimeout(to);NETOK=false;NETT=Date.now();return null}
 }
 /* Open Food Facts: product by barcode */
 async function lookupOFF(code){
@@ -3310,7 +3334,7 @@ async function lookupOFF(code){
 }
 /* USDA Branded Foods: search by GTIN, accept only an exact barcode match */
 async function lookupFDC(code){
-  var j=await fetchJson('https://api.nal.usda.gov/fdc/v1/foods/search?query='+encodeURIComponent(bcKey(code))+'&dataType=Branded&pageSize=8&api_key=DEMO_KEY');
+  var j=await fetchJson('https://api.nal.usda.gov/fdc/v1/foods/search?query='+encodeURIComponent(bcKey(code))+'&dataType=Branded&pageSize=8&api_key='+encodeURIComponent(USDA_KEY));
   if(!j||!j.foods)return null;
   var k=bcKey(code),hit=j.foods.find(function(x){return x.gtinUpc&&bcKey(x.gtinUpc)===k});
   if(!hit)return null;
@@ -3326,7 +3350,7 @@ async function lookupFDC(code){
 async function onlineLookup(code){
   if(netBlocked()||typeof fetch!=='function')return null;
   var r=await lookupOFF(code);
-  if(!r&&!netBlocked())r=await lookupFDC(code);
+  if(!r&&!netBlocked()&&Date.now()-FDC_LIMIT>36e5)r=await lookupFDC(code);
   return r;
 }
 function showSheet(h){if(document.getElementById('sheet-body'))setSheet(h);else openSheet(h)}
@@ -3336,7 +3360,7 @@ function handleCode(code){
   if(f){openAmount(f.id);return}
   showSheet('<h2 class="sh">Looking up '+esc(bcShow(code))+'</h2><p class="note">Checking your saved products, then online databases.</p>');
   onlineLookup(code).then(function(p){
-    if(p){var food={id:'u-'+uid(),name:p.name,serv:p.serv,k:p.k,p:p.p,c:p.c,f:p.f,bc:code};if(p.g)food.g=1;['sg','sml','net','netMl'].forEach(function(x){if(p[x])food[x]=p[x]});S.foods.push(food);save('foods');openAmount(food.id);toast('Found in '+p.src+'. Check it against the label.')}
+    if(p){var food={id:'u-'+uid(),name:p.name,serv:p.serv,k:p.k,p:p.p,c:p.c,f:p.f,bc:code};if(p.g)food.g=1;['sg','sml','net','netMl'].forEach(function(x){if(p[x])food[x]=p[x]});S.foods.push(food);save('foods');openAmount(food.id);toast('Found in '+p.src+(p.src==='Open Food Facts'?' (ODbL)':'')+'. Check it against the label.')}
     else openUnknown(code);
   }).catch(function(){openUnknown(code)});
 }
@@ -3698,6 +3722,7 @@ try{
   if(!S.me)openOnboarding();
   loadPhotos();
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){})}catch(e){}
+  try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}
 }catch(err){console.error(err);recovery(err)}
 })();
 </script>
