@@ -3862,6 +3862,7 @@ try{
   autoTimed();applyTheme(S.theme||themePref());ui.day=dkey(Date.now());
   if(MIGR||mch||fresh){MIGR=false;saveLocal()}
   render();
+  if(S.me&&S.goals&&(!Array.isArray(S.goals.sh)||!Array.isArray(S.goals.kh)))saveLocal(); /* record today's goals before any change on an upgraded save */
   if(!S.me)openOnboarding();else staleCheck();
   loadPhotos();
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){})}catch(e){}
