@@ -579,6 +579,8 @@ html[data-theme="paper"],html[data-theme="mist"]{--gmax:.6}
 .ysc{margin-top:var(--sp4)}
 .rdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--sp1);margin-top:var(--sp2)}
 .rchip{min-height:44px;padding:0;justify-content:center}
+.shbtn{display:flex;width:100%;align-items:center;justify-content:center;gap:var(--sp2);min-height:50px;margin-top:var(--sp4)}
+.shbtn svg{width:18px;height:18px}
 .yyr{margin-top:var(--sp4)}
 .yyr .sec{margin-bottom:0}
 .cl2 span{display:inline-flex;align-items:center;gap:6px}
@@ -1321,6 +1323,113 @@ function monthPulse(Y){
   }
   return o+'</div>';
 }
+/* ---- Share card ----
+   Drawn on a canvas rather than from the page, so the image is a fixed size
+   whatever the phone is, and it carries the theme's own colours. */
+function cssv(n){try{return getComputedStyle(document.documentElement).getPropertyValue(n).trim()||''}catch(e){return ''}}
+function shareCard(Y,lay){
+  var W=1080,H=1350,PAD=80,c=document.createElement('canvas');
+  c.width=W;c.height=H;
+  var x=c.getContext('2d');
+  var bg=cssv('--bg')||'#111',ink=cssv('--ink')||'#fff',ink2=cssv('--ink2')||'#999',ink3=cssv('--ink3')||'#777';
+  var cS=cssv('--steps')||'#6cf',cC=cssv('--fuel')||'#9d8',cL=cssv('--lift')||'#e95';
+  var FB=cssv('--font')||'sans-serif',FD=cssv('--font-display')||'serif';
+  x.fillStyle=bg;x.fillRect(0,0,W,H);
+  x.textBaseline='alphabetic';
+  /* header */
+  x.fillStyle=ink;x.font='600 92px '+FD;x.fillText(String(Y.y),PAD,PAD+78);
+  x.fillStyle=ink2;x.font='500 30px '+FB;
+  var sub=Y.closed+' day'+(Y.closed===1?'':'s')+' with all three';
+  x.fillText(sub,PAD,PAD+128);
+  var top=PAD+200;
+  if(lay==='months'){
+    var rowH=66,barW=(W-2*PAD-150)/31,segH=17,gap=5;
+    for(var m=0;m<12;m++){
+      var md=Y.mon[m],full=0,ry=top+m*rowH;
+      x.fillStyle=ink3;x.font='600 26px '+FB;x.fillText(MON3[m],PAD,ry+42);
+      for(var di=0;di<md.length;di++){
+        var dd=md[di];if(dd.ok)full++;
+        var bx=PAD+90+di*barW;
+        [[dd.sh,cS],[dd.ch,cC],[dd.lf||dd.rst,cL]].forEach(function(e,si){
+          x.fillStyle=e[0]?e[1]:'rgba(128,128,128,.22)';
+          x.fillRect(bx,ry+si*(segH+gap),Math.max(2,barW-2),segH);
+        });
+      }
+      x.fillStyle=ink;x.font='500 26px '+FB;x.textAlign='right';
+      x.fillText(String(full),W-PAD,ry+42);x.textAlign='left';
+    }
+    top+=12*rowH+40;
+  }else{
+    var R=20,TW=W-2*PAD,b=TW/R,hh=b*Math.sqrt(3)/2;
+    var g=x.createLinearGradient(PAD,0,PAD+TW,0);
+    g.addColorStop(0,cS);g.addColorStop(.5,cC);g.addColorStop(1,cL);
+    var j=0,r,i,up,iu,id,left,ty,px;
+    for(r=0;r<R;r++){
+      left=PAD+(TW-(r+1)*b)/2;ty=top+r*hh;up=true;iu=0;id=0;
+      for(i=0;i<2*r+1;i++){
+        var d=j<Y.days.length?Y.days[j]:null;j++;
+        x.beginPath();
+        if(up){px=left+iu*b;x.moveTo(px+b/2,ty);x.lineTo(px+b,ty+hh);x.lineTo(px,ty+hh);iu++}
+        else{px=left+id*b;x.moveTo(px+b/2,ty);x.lineTo(px+1.5*b,ty);x.lineTo(px+b,ty+hh);id++}
+        x.closePath();up=!up;
+        if(d&&!d.off&&d.ok){x.fillStyle=g;x.globalAlpha=1}
+        else{x.fillStyle=ink;x.globalAlpha=(!d||d.off||d.n===0)?((d&&!d.off)?.09:.05):(d.n===2?.4:.18)}
+        x.fill();x.globalAlpha=1;
+        x.strokeStyle=bg;x.lineWidth=1.2;x.stroke();
+      }
+    }
+    top+=R*hh+56;
+  }
+  /* score */
+  var cols=[[String(Y.closed),'Full days'],[String(Y.best),'Best streak'],[Y.wkMet+'/'+Y.wkTot,'Lift weeks']],cw=(W-2*PAD)/3;
+  for(var k=0;k<3;k++){
+    var cx2=PAD+k*cw;
+    x.fillStyle=ink;x.font='600 66px '+FD;x.fillText(cols[k][0],cx2,top+56);
+    x.fillStyle=ink3;x.font='600 24px '+FB;x.fillText(cols[k][1].toUpperCase(),cx2,top+96);
+  }
+  top+=150;
+  /* legend */
+  var leg=[[cS,'Steps'],[cC,'Calories'],[cL,'Lifting']],lx=PAD;
+  for(var q=0;q<3;q++){
+    x.fillStyle=leg[q][0];x.beginPath();x.arc(lx+9,top-8,9,0,6.2832);x.fill();
+    x.fillStyle=ink2;x.font='500 26px '+FB;x.fillText(leg[q][1],lx+28,top);
+    lx+=x.measureText(leg[q][1]).width+80;
+  }
+  x.fillStyle=ink3;x.font='600 26px '+FB;x.textAlign='right';
+  x.fillText('Tri-track',W-PAD,top);x.textAlign='left';
+  return c;
+}
+var MON3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+/* Share sheet first, download if the phone has none. The image never leaves
+   the device unless the user picks somewhere to send it. */
+function shareYear(){
+  var cy=new Date().getFullYear(),y=ui.yy==null?cy:ui.yy,Y=yearDays(y);
+  var cv,lay=ui.yl==='months'?'months':'tri';
+  try{cv=shareCard(Y,lay)}catch(e){toast('Could not make the image');return}
+  var name='tri-track-'+y+'.png';
+  if(!cv.toBlob){toast('This phone cannot save the image');return}
+  cv.toBlob(function(blob){
+    if(!blob){toast('Could not make the image');return}
+    var file=null;
+    try{file=new File([blob],name,{type:'image/png'})}catch(e){}
+    if(file&&navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){
+      navigator.share({files:[file]}).then(function(){},function(err){
+        if(err&&err.name==='AbortError')return;
+        dlBlob(blob,name);
+      });
+      return;
+    }
+    dlBlob(blob,name);
+  },'image/png');
+}
+function dlBlob(blob,name){
+  try{
+    var u=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=u;a.download=name;document.body.appendChild(a);a.click();
+    setTimeout(function(){a.remove();URL.revokeObjectURL(u)},4000);
+    toast('Saved '+name);
+  }catch(e){toast('Could not save the image')}
+}
 function yearScore(Y){
   return '<div class="strk ysc">'+
     '<div><span>Full days</span><b class="num">'+Y.closed+'</b><small>of '+Y.tracked+' tracked</small></div>'+
@@ -1352,6 +1461,7 @@ function yearPanel(all){
   h='<section class="glass card"><div class="pnav"><button class="btn sm" data-a="yyr" data-y="'+(y-1)+'" aria-label="Previous year"'+(y<=fy?' disabled':'')+'>‹</button><b>'+y+'</b><button class="btn sm" data-a="yyr" data-y="'+(y+1)+'" aria-label="Next year"'+(y>=cy?' disabled':'')+'>›</button></div>';
   h+='<div class="seg" role="group" aria-label="Year layout"><button class="'+(lay==='tri'?'on':'')+'" data-a="ylay" data-v="tri"'+(lay==='tri'?' aria-pressed="true"':'')+'>Triangle</button><button class="'+(lay==='months'?'on':'')+'" data-a="ylay" data-v="months"'+(lay==='months'?' aria-pressed="true"':'')+'>Months</button></div>';
   h+=(lay==='tri'?yearTriSvg(Y):monthPulse(Y))+yearScore(Y)+goalLegend();
+  h+='<button class="btn accent shbtn" data-a="shareYear"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>Share my year</button>';
   h+='<p class="pnote">'+(lay==='tri'
     ?'Every small triangle is one day of '+y+', read left to right from the top. It fills with your goal colours only when all three were met, so a consistent year shows as a solid triangle.'
     :'One row per month, one bar per day: steps on top, calories in the middle, lifting at the bottom. The number on the right is the days that month when all three were met.')+'</p>';
@@ -2484,6 +2594,7 @@ function act2(a,t,e){
     case 'pmo':ui.pm=Math.min(0,(ui.pm||0)+(+d.d));render(true);break;
     case 'pview':ui.pv=d.v;render(true);break;
     case 'pzoom':ui.pz=+d.z;render(true);break;
+    case 'shareYear':shareYear();break;
     case 'restDay':{
       var ri=+d.i,rc=(S.goals.rest||[]).slice(),rx=rc.indexOf(ri);
       if(rx>=0)rc.splice(rx,1);else rc.push(ri);
