@@ -1680,7 +1680,7 @@ function teBack(){if(TG.ctx==='ob')closeSheet();else{setSheet(tgSheetHtml());tgL
 
 /* ---------- onboarding ---------- */
 function openOnboarding(){
-  OB={step:0,redo:false,name:S.name||'',kg:latestWeightKg()||''};
+  OB={step:0,redo:false,name:S.name||'',kg:latestWeightKg()||'',wk:S.goals.weekly||3};
   tgLoad();TG.ctx='ob';
   renderOnb();
 }
@@ -1698,11 +1698,12 @@ function obHtml(){
       '<div><label class="lbl" for="ob-w" style="margin-top:0">Today\'s weight ('+u+', optional)</label><input id="ob-w" class="inp" type="text" inputmode="decimal" autocomplete="off" value="'+(OB.kg?r1(wdisp(OB.kg)):'')+'"></div>'+
       '<div class="actions"><button class="btn accent block" data-a="obNext">Continue</button>'+(S.me?'<button class="link" data-a="obClose">Cancel</button>':'<button class="link" data-a="obSkip">Skip for now</button>')+'</div>';
   }else{
-    h+='<div><h1>Your daily targets</h1><p class="note" style="margin-top:8px">Type your own calories and macros, and change them any time. Tri-track tracks your numbers and never adjusts them.</p></div>'+
+    h+='<div><h1>Your three goals</h1><p class="note" style="margin-top:8px">Steps, calories and lifting. These three numbers are what the triangle on Today fills in, and you can change any of them any time. Tri-track tracks your numbers and never adjusts them.</p></div>'+
       '<section class="glass card">'+tgForm()+'</section>'+
       '<div class="goal" style="border:0;padding:0"><div class="hrow"><span>Daily step goal<small>You can change this any time</small></span><div class="stepper"><button data-a="obStepG" data-d="-500" aria-label="Lower">−</button><b class="num" id="ob-sg">'+fmt(TG.sg)+'</b><button data-a="obStepG" data-d="500" aria-label="Raise">+</button></div></div></div>'+
+      '<div class="goal" style="border:0;padding:0"><div class="hrow"><span>Workouts per week<small>The lifting side of your triangle</small></span><div class="stepper"><button data-a="obWeek" data-d="-1" aria-label="Fewer workouts">−</button><b class="num" id="ob-wk">'+(OB.wk||3)+'</b><button data-a="obWeek" data-d="1" aria-label="More workouts">+</button></div></div></div>'+
       '<div class="btnrow"><button class="btn" data-a="obBack">Back</button><button class="btn accent" data-a="obStart">Save and start</button></div>'+
-      '<div class="actions" style="margin-top:0"><button class="link" data-a="obSkipT">Skip targets for now</button></div>';
+      '<div class="actions" style="margin-top:0"><button class="link" data-a="obSkipT">Skip calories for now</button><p class="pnote" style="text-align:center;margin-top:6px">Your step and workout goals are saved either way. Without a calorie target the base of your triangle stays empty until you set one.</p></div>';
   }
   return h+'</div>';
 }
@@ -2489,14 +2490,16 @@ function act2(a,t,e){
     case 'obBack':obSave();OB.step=Math.max(0,OB.step-1);renderOnb();break;
     case 'obUnit':obSave();S.unit=d.u;WV={};save();renderOnb();break;
     case 'obStepG':{TG.sg=clamp(TG.sg+(+d.d),2000,30000);$('#ob-sg').textContent=fmt(TG.sg);break}
+    case 'obWeek':{OB.wk=clamp((OB.wk||3)+(+d.d),1,7);$('#ob-wk').textContent=OB.wk;break}
     case 'obSkip':S.me={skipped:1};save('profile');closeOnb();render();break;
     case 'obClose':closeOnb();break;
     case 'obStart':{
       tgRead();var og=tgGrams();if(!tgValid(og))break;
       S.plan={kcal:Math.round(og.k),p:og.p,c:og.c,f:og.f,stepGoal:TG.sg,pv:3,custom:1,t:Date.now(),weight0:OB.kg||null};
+      S.goals.weekly=clamp(OB.wk||3,1,7);
       obFinish();toast('Targets saved');break;
     }
-    case 'obSkipT':S.stepGoal=TG.sg;obFinish();break;
+    case 'obSkipT':S.stepGoal=TG.sg;S.goals.weekly=clamp(OB.wk||3,1,7);obFinish();break;
     case 'redoPlan':case 'targets':openTargets();break;
     case 'tgMode':{tgRead();var tg0=tgGrams();if(TG.mode!==d.m){TG.mode=d.m;['p','c','f'].forEach(function(x){TG[x]=tg0[x]?(d.m==='p'?(tg0.k?Math.round(tg0[x]*CAL[x]/tg0.k*100):''):tg0[x]):''})}tgRerender();break}
     case 'tgSplit':{tgRead();if(!tgNum(TG.k)){toast('Enter calories first');break}var sp=d.s.split(',').map(Number);TG.mode='p';TG.p=sp[0];TG.c=sp[1];TG.f=sp[2];tgRerender();break}
