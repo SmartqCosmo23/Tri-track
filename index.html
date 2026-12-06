@@ -577,6 +577,8 @@ html[data-theme="paper"],html[data-theme="mist"]{--gmax:.6}
 .yb i.on{background:var(--c)}
 .yn{width:24px;flex:none;text-align:right;font:500 12px var(--font);color:var(--ink2)}
 .ysc{margin-top:var(--sp4)}
+.rdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--sp1);margin-top:var(--sp2)}
+.rchip{min-height:44px;padding:0;justify-content:center}
 .yyr{margin-top:var(--sp4)}
 .yyr .sec{margin-bottom:0}
 .cl2 span{display:inline-flex;align-items:center;gap:6px}
@@ -831,7 +833,7 @@ function mapMuscle(s){
 var LS='liftlog.v1';
 var S=null, EX={}, ui={tab:'home',period:'7',sel:null,openEx:null,exQ:'',exF:'all',histN:20,added:null,day:null,varSel:{},varAdd:null}, WV={};
 function defaults(){return fill({sv:3,unit:'lb',exercises:seedExercises(),goals:{weekly:3,lifts:[]},activeId:null,sessions:[],demo:false})}
-function fill(o){if(!o.goals)o.goals={weekly:3,lifts:[]};if(!o.me)o.me=null;if(!o.plan)o.plan=null;if(!o.weights)o.weights={};if(!o.checkins)o.checkins=[];if(!o.steps)o.steps={};if(!o.foods)o.foods=[];if(!o.food)o.food={};if(!o.stepGoal)o.stepGoal=0;if(o.name==null)o.name='';if(!o.favs)o.favs=[];if(!o.theme)o.theme='';if(o.garmin===undefined)o.garmin=null;if(!o.prefs)o.prefs={};if(o.goals&&o.goals.muscles==null)o.goals.muscles=8;
+function fill(o){if(!o.goals)o.goals={weekly:3,lifts:[]};if(!o.me)o.me=null;if(!o.plan)o.plan=null;if(!o.weights)o.weights={};if(!o.checkins)o.checkins=[];if(!o.steps)o.steps={};if(!o.foods)o.foods=[];if(!o.food)o.food={};if(!o.stepGoal)o.stepGoal=0;if(o.name==null)o.name='';if(!o.favs)o.favs=[];if(!o.theme)o.theme='';if(o.garmin===undefined)o.garmin=null;if(!o.prefs)o.prefs={};if(o.goals&&o.goals.muscles==null)o.goals.muscles=8;if(o.goals&&!Array.isArray(o.goals.rest))o.goals.rest=[];
   if(o.me&&o.me.goal&&o.plan&&(o.plan.pv||0)<2&&GOALS[o.me.goal]){var np=calcPlan(o.me);np.stepGoal=o.plan.stepGoal||np.stepGoal;np.weight0=o.plan.weight0;np.t=o.plan.t;o.plan=np;MIGR=true}
   return o}
 var MIGR=false;
@@ -1117,9 +1119,12 @@ function monthData(off){
     var ws=weekStart(dt.getTime()),wn=weekDays(sd,ws),wg=goalFor(ws),wm=wn>=wg,dm=sh&&ch;
     if(!wkMap[ws]){wkMap[ws]={t:ws,n:wn,g:wg,met:wm,cr:Math.min(wn,wg)/wg,over:Math.max(0,wn-wg),done:addDays(ws,7)<=startOfDay(now),fut:ws>now};wrl.push(wkMap[ws])}
     /* full: all three. rec: both daily goals met, no workout logged (today only once the week is already met). work: workout logged, a daily goal missed. part: anything else */
-    var ds=fut?'fut':(lf&&dm)?'full':(dm&&!(k===today&&!wm))?'rec':lf?'work':'part';
-    var lbl=ds==='full'?'All goals met':ds==='rec'?'Recovery day':ds==='work'?'Workout logged, '+(!sh&&!ch?'steps and calories goals':!sh?'steps goal':'calories goal')+' missed':'';
-    days.push({k:k,d:i,dow:(dt.getDay()+6)%7,fut:fut,steps:st,g:g,sh:sh,ch:ch,lf:lf,today:k===today,ds:ds,l:lbl,ws:ws});
+    var rst=isRest(dt.getTime()),sch=hasRest(dt.getTime());
+    var ds=fut?'fut':(lf&&dm)?'full':(dm&&rst)?'rest':(dm&&!sch&&wm)?'rec':lf?'work':'part';
+    var lbl=ds==='full'?'All goals met':ds==='rest'?'Rest day: steps and calories met':ds==='rec'?'Recovery day':
+      ds==='work'?'Workout logged, '+(!sh&&!ch?'steps and calories goals':!sh?'steps goal':'calories goal')+' missed':
+      (dm&&sch&&!fut)?'Steps and calories met, training day with no workout':'';
+    days.push({k:k,d:i,dow:(dt.getDay()+6)%7,fut:fut,steps:st,g:g,sh:sh,ch:ch,lf:lf,rst:rst,today:k===today,ds:ds,l:lbl,ws:ws});
   }
   var goalM=S.goals.muscles||8,weeks=[],pts=0,endM=new Date(y,m+1,1).getTime(),sumN=0;
   for(var wt=weekStart(d0.getTime());wt<endM;wt=addDays(wt,7)){
@@ -1151,6 +1156,15 @@ function goalFor(wt){
   if(h&&h.length){var n=null;for(var i=0;i<h.length;i++){if(h[i].t<=wt)n=h[i].n}if(n!=null)return n}
   return S.goals.weekly;
 }
+/* Scheduled rest days, 0 = Monday. Kept in history like the step and calorie
+   goals, so changing the schedule never re-grades days already logged. */
+function restFor(t){var r=histFor(S.goals.rh,startOfDay(t),S.goals.rest);return Array.isArray(r)?r:[]}
+function hasRest(t){return restFor(t).length>0}
+function isRest(t){var r=restFor(t);return r.length?r.indexOf((new Date(t).getDay()+6)%7)>=0:false}
+/* One rule for the lifting side of a day, used by the month calendar and the
+   year view: you trained, or the day was a scheduled rest day. With no schedule
+   set the app cannot know your plan, so it falls back to the weekly target. */
+function liftMet(t,lf,wm){return lf||isRest(t)||(!hasRest(t)&&wm)}
 function trainStreak(){
   var per={},cur=0,best=0,run=0;
   Object.keys(trainDays()).forEach(function(k){var w=weekStart(keyDate(k).getTime());per[w]=(per[w]||0)+1});
@@ -1187,6 +1201,16 @@ function ringsSvg(vals,c1,c2){
 function recMark(V){
   return '<polygon points="'+V.map(function(p){return p.join(',')}).join(' ')+'" style="fill:var(--ink);fill-opacity:.07"/><path d="M20.04 19.4A3.6 3.6 0 1 0 23.3 24.44A3 3 0 0 1 20.04 19.4Z" style="fill:var(--rest);fill-opacity:.9"/>';
 }
+function restPicker(){
+  var DW=['M','T','W','T','F','S','S'],FULL=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+  var r=S.goals.rest||[],n=r.length,i;
+  var h='<div class="goal"><div class="hrow"><span>Rest days<small>'+(n?'Steps and calories alone complete a rest day':'Pick the days you plan not to train')+'</small></span></div><div class="rdays" role="group" aria-label="Rest days">';
+  for(i=0;i<7;i++){
+    var on=r.indexOf(i)>=0;
+    h+='<button class="chip rchip'+(on?' on':'')+'" data-a="restDay" data-i="'+i+'" aria-pressed="'+(on?'true':'false')+'" aria-label="'+FULL[i]+(on?', rest day':'')+'">'+DW[i]+'</button>';
+  }
+  return h+'</div><p class="pnote">'+(n?'You train '+(7-n)+' day'+(7-n===1?'':'s')+' a week. A rest day counts as a full day once steps and calories are met.':'With no rest days set, a day without a workout still counts once your weekly workout target is met.')+'</p></div>';
+}
 function restLegend(){
   return '<span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M5 1.2A5 5 0 1 0 10.8 7.6A4.2 4.2 0 0 1 5 1.2Z"/></svg>Rest day</span>';
 }
@@ -1211,7 +1235,7 @@ function weekBanner(D,off){
 function dayCell(d,g){
   var V=[[20,5],[35.5,32],[4.5,32]],h='<svg class="gl" viewBox="0 0 40 40" aria-hidden="true" style="--gd:'+(d.d*.04).toFixed(2)+'s">';
   h+=triSvg([{p:d.fut?0:d.steps/(d.g||g),c:'var(--steps)'},{p:d.ch?1:0,c:'var(--fuel)'},{p:d.lf?1:0,c:'var(--lift)'}],V,3.4,5.5,'',null,true);
-  if(d.ds==='rec')h+=recMark(V);
+  if(d.ds==='rec'||d.ds==='rest')h+=recMark(V);
   if(d.today)h+='<circle cx="20" cy="20" r="19.3" fill="none" stroke-width="1" style="stroke:var(--ink);stroke-opacity:.55"/>';
   h+='</svg>';
   return '<button class="cd'+(d.today?' today':'')+(d.fut?' fut':'')+'"'+(d.fut?' disabled':' data-a="dayInfo" data-k="'+d.k+'"')+' data-s="'+(d.ds||'')+'" data-l="'+esc(d.l||'')+'" aria-label="'+d.k+(d.l?', '+esc(d.l):'')+'">'+h+'<span>'+d.d+'</span></button>';
@@ -1239,11 +1263,9 @@ function yearDays(y){
     for(di=1;di<=dim;di++){
       var dt=new Date(y,mi,di),k=dkey(dt.getTime()),fut=k>today,pre=k<ft,off=fut||pre;
       var sh=!off&&(S.steps[k]||0)>=stepGoalFor(k),ch=!off&&calHit(k),lf=!off&&!!sd[k];
-      /* lifting is a weekly target, so a day inside a week that hit its target
-         counts its lifting side as met, the same as a recovery day on the month
-         calendar. Without this almost no day could ever be a full day. */
-      var ws=weekStart(dt.getTime()),lw=!off&&weekDays(sd,ws)>=goalFor(ws),lk=lf||lw;
-      var o={k:k,d:di,m:mi,fut:fut,pre:pre,off:off,sh:sh,ch:ch,lf:lf,lw:lw,
+      var ws=weekStart(dt.getTime()),wm=weekDays(sd,ws)>=goalFor(ws);
+      var lk=!off&&liftMet(dt.getTime(),lf,wm),rst=isRest(dt.getTime());
+      var o={k:k,d:di,m:mi,fut:fut,pre:pre,off:off,sh:sh,ch:ch,lf:lf,rst:rst,
         n:(sh?1:0)+(ch?1:0)+(lk?1:0),ok:sh&&ch&&lk};
       if(!off)tracked++;
       days.push(o);md.push(o);
@@ -1356,7 +1378,7 @@ function progressDash(){
     h+='<section class="glass card"><div class="sec"><h3>Daily triangles</h3><span class="note">'+D.mon+'</span></div>'+weekBanner(D,off)+'<div class="cal">'+['M','T','W','T','F','S','S'].map(function(x){return '<span class="cw">'+x+'</span>'}).join('');
     for(var i=0;i<D.days[0].dow;i++)h+='<span></span>';
     D.days.forEach(function(d,j){h+=dayCell(d,g);if(d.dow===6||j===D.days.length-1)h+=weekRail(D.wkMap[d.ws])});
-    h+='</div><div class="cl2"><span><i style="background:var(--steps)"></i>Steps</span><span><i style="background:var(--fuel)"></i>Calories</span><span><i style="background:var(--lift)"></i>Lifting</span>'+restLegend()+'</div><p class="pnote">Tap a day for details. Each triangle matches Today: steps on the left, calories along the base, lifting on the right. A side glows when its goal is met, and all three lights the whole triangle. Steps and calories met without a workout marks a rest day. The line under each week fills as you log workouts and glows once your weekly target is met.</p></section>';
+    h+='</div><div class="cl2"><span><i style="background:var(--steps)"></i>Steps</span><span><i style="background:var(--fuel)"></i>Calories</span><span><i style="background:var(--lift)"></i>Lifting</span>'+restLegend()+'</div><p class="pnote">Tap a day for details. Each triangle matches Today: steps on the left, calories along the base, lifting on the right. A side glows when its goal is met, and all three lights the whole triangle. Steps and calories met on a scheduled rest day completes the day too. The line under each week fills as you log workouts and glows once your weekly target is met.</p></section>';
     }
   }else{
     var B=monthData(off-1),cur=off===0?'This month':D.mon.charAt(0)+D.mon.slice(1).toLowerCase(),prev=B.mon.charAt(0)+B.mon.slice(1).toLowerCase(),wins=0,tot=4;
@@ -2462,6 +2484,22 @@ function act2(a,t,e){
     case 'pmo':ui.pm=Math.min(0,(ui.pm||0)+(+d.d));render(true);break;
     case 'pview':ui.pv=d.v;render(true);break;
     case 'pzoom':ui.pz=+d.z;render(true);break;
+    case 'restDay':{
+      var ri=+d.i,rc=(S.goals.rest||[]).slice(),rx=rc.indexOf(ri);
+      if(rx>=0)rc.splice(rx,1);else rc.push(ri);
+      rc.sort(function(a,b){return a-b});
+      if(rc.length>6){toast('Keep at least one training day');break}
+      var rw=weekStart(Date.now()),rh=S.goals.rh=S.goals.rh||[{t:0,n:(S.goals.rest||[]).slice()}];
+      if(rh[rh.length-1].t===rw)rh[rh.length-1].n=rc.slice();else rh.push({t:rw,n:rc.slice()});
+      S.goals.rest=rc;
+      var cap=Math.max(1,7-rc.length);
+      if(S.goals.weekly>cap){
+        var wh1=S.goals.wh=S.goals.wh||[{t:0,n:S.goals.weekly}];
+        if(wh1[wh1.length-1].t===rw)wh1[wh1.length-1].n=cap;else wh1.push({t:rw,n:cap});
+        S.goals.weekly=cap;toast('Workouts per week set to '+cap);
+      }
+      save('profile');render(true);break;
+    }
     case 'ylay':ui.yl=d.v;render(true);break;
     case 'yyr':ui.yy=+d.y;render(true);break;
     case 'dayInfo':{
@@ -3319,7 +3357,7 @@ function act(a,t,e){
       break;
     }
     case 'unit':if(S.unit!==d.u){S.unit=d.u;WV={};save();render(true);toast('Showing weights in '+d.u)}break;
-    case 'weekly':{var wo0=S.goals.weekly,wn0=clamp(wo0+(+d.d),1,7);if(wn0!==wo0){var wh0=S.goals.wh=S.goals.wh||[{t:0,n:wo0}],ww0=weekStart(Date.now());if(wh0[wh0.length-1].t===ww0)wh0[wh0.length-1].n=wn0;else wh0.push({t:ww0,n:wn0});S.goals.weekly=wn0}save('profile');render(true);break}
+    case 'weekly':{var wcap=Math.max(1,7-((S.goals.rest||[]).length)),wo0=S.goals.weekly,wn0=clamp(wo0+(+d.d),1,wcap);if(wn0===wo0&&(+d.d)>0&&wo0>=wcap){toast('That is every training day. Clear a rest day to train more.');break}if(wn0!==wo0){var wh0=S.goals.wh=S.goals.wh||[{t:0,n:wo0}],ww0=weekStart(Date.now());if(wh0[wh0.length-1].t===ww0)wh0[wh0.length-1].n=wn0;else wh0.push({t:ww0,n:wn0});S.goals.weekly=wn0}save('profile');render(true);break}
     case 'addGoal':openPicker('goal');break;
     case 'saveGoal':{
       var inp=$('#gl-t'),tv=parseFloat(inp.value);if(!(tv>0)){inp.focus();break}
@@ -3412,6 +3450,7 @@ function youProfile(){
   }else h+='<p class="note">Set your own calorie and macro targets to track against.</p>';
   h+='<div class="goal"><div class="btnrow" style="margin-top:0"><button class="btn" data-a="targets">'+(P?'Edit targets':'Set targets')+'</button>'+(P?'<button class="btn" data-a="vibe">Check in now</button>':'')+'</div><p class="note" style="margin-top:12px;font-size:13px">Tri-track tracks the targets you set. It does not prescribe calories or give medical advice. Check with a doctor or registered dietitian before changing how you eat.</p></div>';
   h+='<div class="goal"><div class="hrow"><span>Workouts per week<small>Counts toward your streaks</small></span><div class="stepper"><button data-a="weekly" data-d="-1" aria-label="Fewer workouts">−</button><b>'+S.goals.weekly+'</b><button data-a="weekly" data-d="1" aria-label="More workouts">+</button></div></div></div>';
+  h+=restPicker();
   var gd=S.goals.dir||'';
   h+='<div class="goal"><div class="hrow"><span>Weight goal<small>Your weekly check-in compares your trend with this</small></span></div><div class="seg" role="group" aria-label="Weight goal" style="margin-top:8px">'+[['lose','Lose'],['maintain','Maintain'],['gain','Gain']].map(function(o){return '<button class="'+(gd===o[0]?'on':'')+'" data-a="goalDir" data-v="'+o[0]+'" aria-pressed="'+(gd===o[0])+'">'+o[1]+'</button>'}).join('')+'</div></div>';
   h+='<div class="goal"><div class="hrow"><span>Daily step goal<small>Your streak counts days at or above this</small></span><div class="stepper"><button data-a="stepGoal" data-d="-500" aria-label="Lower goal">−</button><b class="num">'+fmt(stepGoal())+'</b><button data-a="stepGoal" data-d="500" aria-label="Raise goal">+</button></div></div></div></section>';
