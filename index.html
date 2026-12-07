@@ -755,6 +755,27 @@ html[data-theme="paper"] body::after{content:"";position:fixed;inset:0;z-index:9
 #recover p{font:400 16px/1.5 var(--font);color:var(--ink2);margin:0 0 14px}
 #recover .btn{margin-top:10px}
 #recover code{display:block;margin-top:18px;font:12px/1.4 ui-monospace,Menlo,monospace;color:var(--ink3);word-break:break-word}
+
+/* week dock inside an open workout */
+section.glass.dock{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:6;padding:0 var(--sp4) var(--sp3);background:rgba(var(--bg-rgb),.92);border:1px solid var(--line)}
+.dockh{display:flex;align-items:center;gap:var(--sp3);width:100%;min-height:44px;padding:0;border:0;background:none;color:var(--ink);font:600 12px/1 var(--font);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;text-align:left}
+.dockh b{font:inherit;color:var(--ink3)}
+.dockh .dsum{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 13px/1.2 var(--font);letter-spacing:0;text-transform:none;color:var(--ink2)}
+.dockh svg{flex:none;margin-left:auto;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s}
+.dock.shut .dockh svg{transform:rotate(180deg)}
+.dockb{display:flex;gap:var(--sp4);align-items:flex-start}
+.dmaps{flex:none;display:flex;gap:6px}
+.dmaps svg{display:block;width:62px;height:auto}
+.dz{fill:var(--c);stroke:var(--bg);stroke-width:1;pointer-events:none}
+.dz.cur{stroke:var(--ink);stroke-width:3}
+.dlist{flex:1;min-width:0}
+.dlist .dl{margin:0;height:22px;font:600 12px/22px var(--font);letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
+.dr{display:flex;justify-content:space-between;align-items:center;min-height:30px;font-size:15px;color:var(--ink)}
+.dr b{color:var(--lift);font-weight:700}
+.dlist .dm{margin:0;font-size:12px;color:var(--ink3)}
+.dlist .dfull{display:inline-flex;align-items:center;min-height:44px;padding:0;color:var(--lift)}
+.dleg{margin:var(--sp2) 0 0;font-size:12px;color:var(--ink3)}
+.dockmap .mz{pointer-events:none}
 </style>
 </head>
 <body>
@@ -909,8 +930,8 @@ function storageNote(){
 }
 
 /* ---------- stats ---------- */
-function muscleStats(p){
-  var start=p==='all'?0:Date.now()-(+p)*DAY,st={},workouts=0;
+function muscleStats(p,from){
+  var start=from!=null?from:p==='all'?0:Date.now()-(+p)*DAY,st={},workouts=0;
   S.sessions.forEach(function(s){
     if(s.t<start)return;var any=false,seenM={};
     s.ex.forEach(function(x){
@@ -2374,6 +2395,52 @@ function bodyMapHtml(){
   return h;
 }
 
+
+/* ---------- Train: week dock (shown inside an open workout) ----------
+   Mini front and back figures tinted by how few sets each muscle has this week (calendar week, Monday start).
+   Brighter = fewer sets than your most-trained muscle. No targets are invented: it only compares your own week. */
+function dockOpen(){if(ui.dock==null){var v=null;try{v=localStorage.getItem('liftlog.dock')}catch(e){}ui.dock=v!=='0'}return ui.dock}
+function dockCol(n,ref){var t=1-Math.min(1,n/ref);return 'rgba(var(--lift-rgb),'+(.14+.8*t).toFixed(2)+')'}
+function dockSvg(back,ws,ref,cur){
+  var P=function(key,sd,m){return '<path class="dz'+(cur===m?' cur':'')+'" style="--c:'+dockCol(ws[m]||0,ref)+'" d="'+sp(FIG[key].map(function(q){return [100+sd*q[0],q[1]]}))+'"/>'};
+  var D=function(key,sd){return '<path class="deco" d="'+sp(FIG[key].map(function(q){return [100+(sd||1)*q[0],q[1]]}))+'"/>'};
+  var o='<circle class="deco" cx="100" cy="24" r="15"/><rect class="deco" x="91" y="38" width="18" height="18" rx="7"/>'+D('torso')+D('pelvis');
+  if(!back)o+=D('trapF',-1)+D('trapF',1);
+  [-1,1].forEach(function(sd){
+    if(back)o+=P('delt',sd,'shoulders')+P('lat',sd,'back')+P('triceps',sd,'triceps')+P('fore',sd,'forearms')+P('glute',sd,'glutes')+P('ham',sd,'hamstrings')+P('calfB',sd,'calves');
+    else o+=P('chest',sd,'chest')+P('delt',sd,'shoulders')+D('oblique',sd)+P('biceps',sd,'biceps')+P('fore',sd,'forearms')+P('quads',sd,'quads')+P('calfF',sd,'calves');
+  });
+  o+=back?P('traps',1,'back')+P('lower',1,'back'):P('abs',1,'core');
+  return '<svg viewBox="0 0 200 346" aria-hidden="true" focusable="false">'+o+'</svg>';
+}
+function weekStats(){return muscleStats('7',weekStart(Date.now())).st}
+function dockHtml(){
+  var st=weekStats(),ws={},ref=1,tot=0,cur=null;
+  MUSCLES.forEach(function(m){var n=(st[m.id]||{}).sets||0;ws[m.id]=n;tot+=n;ref=Math.max(ref,n)});
+  if(ui.openEx&&EX[ui.openEx])cur=EX[ui.openEx].muscle;
+  var order=MUSCLES.map(function(m){return m.id}).sort(function(x,y){return ws[x]-ws[y]});
+  var zero=order.filter(function(m){return ws[m]===0}),pick=(zero.length?zero:order).slice(0,3),open=dockOpen();
+  var sum=tot?(zero.length?'Not trained yet: ':'Least trained: ')+pick.map(function(m){return MNAME[m]}).join(', '):'Nothing logged this week yet';
+  var h='<section class="glass dock'+(open?'':' shut')+'" aria-label="Your week by muscle">'+
+    '<button class="dockh" data-a="dock" aria-expanded="'+open+'"><b>This week</b><span class="dsum">'+(open?'':esc(sum))+'</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>';
+  if(open){
+    h+='<div class="dockb"><div class="dmaps">'+dockSvg(false,ws,ref,cur)+dockSvg(true,ws,ref,cur)+'</div><div class="dlist"><p class="dl">'+(!tot?'Nothing logged yet':zero.length?'Not trained yet':'Least trained')+'</p>'+
+      (tot?pick.map(function(m){return '<div class="dr"><span>'+MNAME[m]+'</span><b class="num">'+ws[m]+' '+(ws[m]===1?'set':'sets')+'</b></div>'}).join('')+(zero.length>3?'<p class="dm">+'+(zero.length-3)+' more at 0 sets</p>':''):'<p class="dm">Log a set and your week fills in.</p>')+
+      '<button class="link dfull" data-a="dockMap">Open full map ›</button></div></div>'+
+      '<p class="dleg">Stronger colour = fewer sets this week · outlined = training now</p>';
+  }
+  return h+'</section>';
+}
+function dockSheet(){
+  var st=weekStats(),mx=1;
+  Object.keys(st).forEach(function(k){mx=Math.max(mx,st[k].sets)});
+  var svg=bodySvg(st,mx,null,null,'dk-').replace(/ data-a="muscle" data-m="[a-z]+"/g,'').replace(/ tabindex="0" role="button"/g,'').replace(/<ellipse class="mz"[^>]*aria-label="Steps[^>]*\/>/g,'').replace(/<text class="mc st"[^>]*>[^<]*<\/text>/g,'');
+  var rows=MUSCLES.map(function(m){return {id:m.id,n:(st[m.id]||{}).sets||0}}).sort(function(a,b){return b.n-a.n});
+  return '<h2 class="sh" style="margin-top:0">Your week</h2><p class="note">Sets per muscle since Monday. Blue = least trained, red = most.</p>'+
+    '<section class="bodycard dockmap">'+svg+'<div class="legend"><span>Least trained</span><i></i><span>Most</span></div></section>'+
+    '<ul class="exl">'+rows.map(function(r){return '<li><span>'+MNAME[r.id]+'</span><span class="num">'+r.n+' '+(r.n===1?'set':'sets')+'</span></li>'}).join('')+'</ul>';
+}
+
 function foldMap(){if(!ui.fc){try{ui.fc=JSON.parse(localStorage.getItem('liftlog.fuelfold')||'{}')||{}}catch(e){ui.fc={}}}return ui.fc}
 function viewFuel(){
   var k=ui.day,T=dayTotals(k),P=S.plan,today=dkey(Date.now()),isToday=k===today;
@@ -2970,6 +3037,7 @@ function viewWorkout(){
   h2+='<div class="sumbar"><span><b id="sess-sets">'+t.sets+'</b> sets</span><span><b id="sess-vol">'+fmt(t.vol)+'</b> '+S.unit+' total</span><span><b>'+a.ex.length+'</b> '+(a.ex.length===1?'exercise':'exercises')+'</span></div>';
   h2+=a.ex.map(function(x){return exCard(x,ui.openEx===x.e)}).join('');
   h2+='<button class="btn block" data-a="addEx">+ Add exercise</button><button class="link" data-a="tab" data-t="exercises">Exercise library</button>';
+  if(!a.edit&&!a.past)h2+=dockHtml();
   return h2;
 }
 function mmss(ms){var s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s%60).padStart(2,'0')}
@@ -3446,6 +3514,8 @@ function act(a,t,e){
   switch(a){
     case 'tab':if(d.t==='fuel')ui.day=dkey(Date.now());ui.tab=d.t;closeSheet();render();break;
     case 'period':ui.period=d.p;render(true);break;
+    case 'dock':ui.dock=!dockOpen();try{localStorage.setItem('liftlog.dock',ui.dock?'1':'0')}catch(x){}render(true);break;
+    case 'dockMap':openSheet(dockSheet());break;
     case 'muscle':if(d.m==='steps'){ui.stepDay=null;openSheet(stepsDetail(),'steps');break}ui.sel=ui.sel===d.m?null:d.m;render(true);break;
     case 'start':startWorkout();break;
     case 'pastOpen':{var pd=new Date(Date.now()-DAY);openSheet('<h2 class="sh">Log a past workout</h2><p class="note">Pick when you trained. You then add exercises and sets as usual.</p><label class="lbl" for="pw-d">Date</label><input id="pw-d" class="inp" type="date" max="'+dkey(Date.now())+'" value="'+dkey(pd.getTime())+'"><label class="lbl" for="pw-t">Start time</label><input id="pw-t" class="inp" type="time" value="18:00"><div class="actions"><button class="btn accent block" data-a="pastGo">Continue</button></div>');break}
