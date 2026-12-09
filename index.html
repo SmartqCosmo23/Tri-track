@@ -474,6 +474,21 @@ h2.sh,.dhead h2{font:500 24px/1.2 var(--font-display);}
 .sh-row{display:flex;align-items:center;justify-content:space-between;gap:var(--sp3)}
 .sh-row .sh{margin-right:auto}
 .sh-row .fstar{position:static;flex:none}
+/* favorites + frequent: one bar on Fuel that opens a sheet */
+.qa-bar{display:flex;align-items:center;gap:var(--sp3);width:100%;min-height:60px;margin-top:var(--sp2);padding:0 var(--sp4);border:0;border-radius:var(--r-card);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);text-align:left;cursor:pointer;transition:transform .18s var(--ease)}
+.qa-bar:active{transform:scale(.98)}
+.qa-ic{flex:none;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:var(--s2);color:var(--fuel)}
+.qa-ic svg{width:18px;height:18px;fill:currentColor}
+.qa-tx{display:flex;flex-direction:column;min-width:0}
+.qa-tx b{font:500 15px/1.3 var(--font)}
+.qa-tx small{font-size:12px;color:var(--ink3)}
+.qa-ch{margin-left:auto;color:var(--ink3);font-size:24px;line-height:1}
+.qa-list{margin-top:var(--sp3)}
+.qrow{display:flex;align-items:center;gap:var(--sp2);border-top:1px solid var(--line)}
+.qmain{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:56px;padding:var(--sp2) 0;border:0;background:none;text-align:left;cursor:pointer;color:var(--ink)}
+.qmain b{font:500 15px/1.3 var(--font);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qmain small{font-size:12px;color:var(--ink3)}
+.qrow .fstar{position:static;flex:none}
 
 /* progress dashboard */
 .pnav{display:flex;align-items:center;justify-content:space-between;gap:var(--sp3)}
@@ -1124,12 +1139,19 @@ function favCard(f){
 function freqCard(x){
   return '<div class="fcard"><button class="fmain" data-a="freqPick" data-key="'+esc(x.key)+'"><b>'+esc(x.name)+'</b><small>'+x.n+' times · '+esc(x.serv)+'</small><span class="fk num">'+fmt(x.k)+' kcal</span></button><button class="fstar'+(x.fav?' on':'')+'" data-a="freqStar" data-key="'+esc(x.key)+'" aria-label="'+(x.fav?'Remove from':'Add to')+' favorites">'+STAR+'</button></div>';
 }
+var QA='fav';
 function favSections(){
-  var F=favFoods(),Q=frequentFoods();
-  return '<div class="fhead"><h3>Favorites</h3><span class="note">'+(F.length?F.length+' saved':'')+'</span></div>'+
-    (F.length?'<div class="frow">'+F.map(favCard).join('')+'</div>':'<p class="fempty">Tap the star on any food to keep it here for one-tap logging.</p>')+
-    '<div class="fhead"><h3>Frequent</h3><span class="note">Last 60 days</span></div>'+
-    (Q.length?'<div class="frow">'+Q.map(freqCard).join('')+'</div>':'<p class="fempty">Foods you log twice or more show up here.</p>');
+  var nf=favFoods().length,nq=frequentFoods().length;
+  var sub=(nf||nq)?nf+(nf===1?' favorite':' favorites')+' · '+nq+' frequent':'Star foods or log them twice to fill this';
+  return '<button class="qa-bar" data-a="qaOpen" aria-haspopup="dialog"><span class="qa-ic">'+STAR+'</span><span class="qa-tx"><b>Favorites &amp; frequent</b><small>'+sub+'</small></span><span class="qa-ch" aria-hidden="true">›</span></button>';
+}
+function quickAddHtml(){
+  var F=favFoods(),Q=frequentFoods(),fav=QA==='fav',h;
+  h='<div class="sh-row"><h2 class="sh">Favorites &amp; frequent</h2></div>'+
+    '<div class="seg" role="group" aria-label="Which list"><button class="'+(fav?'on':'')+'" data-a="qaTab" data-v="fav">Favorites</button><button class="'+(!fav?'on':'')+'" data-a="qaTab" data-v="freq">Frequent</button></div><div class="qa-list">';
+  if(fav)h+=F.length?F.map(function(f){return '<div class="qrow"><button class="qmain" data-a="favPick" data-id="'+esc(f.id)+'"><b>'+esc(f.name)+'</b><small>'+esc(f.serv)+' · '+fmt(f.k)+' kcal</small></button><button class="fstar on" data-a="favToggle" data-id="'+esc(f.id)+'" aria-label="Remove '+esc(f.name)+' from favorites">'+STAR+'</button></div>'}).join(''):'<p class="fempty">Tap the star on any food to keep it here for one-tap logging.</p>';
+  else h+=Q.length?Q.map(function(x){return '<div class="qrow"><button class="qmain" data-a="freqPick" data-key="'+esc(x.key)+'"><b>'+esc(x.name)+'</b><small>'+x.n+'× · '+esc(x.serv)+' · '+fmt(x.k)+' kcal</small></button><button class="fstar'+(x.fav?' on':'')+'" data-a="freqStar" data-key="'+esc(x.key)+'" aria-label="'+(x.fav?'Remove from':'Add to')+' favorites">'+STAR+'</button></div>'}).join('')+'<p class="note" style="margin-top:8px">Foods you logged twice or more in the last 60 days.</p>':'<p class="fempty">Foods you log twice or more show up here.</p>';
+  return h+'</div>';
 }
 function startFoodLog(fid){FP.meal=mealByHour();FP.from=ui.tab;initWhen(FP.meal);openAmount(fid)}
 
@@ -2693,10 +2715,12 @@ function act2(a,t,e){
     case 'vbKeep':vibeFinish();break;
     case 'vbReview':vibeFinish();openTargets();break;
     case 'theme':S.theme=d.t;applyTheme(d.t);save('profile');render(true);break;
+    case 'qaOpen':QA=favFoods().length||!frequentFoods().length?'fav':'freq';openSheet('<div id="favq">'+quickAddHtml()+'</div>');break;
+    case 'qaTab':QA=d.v==='freq'?'freq':'fav';setSheet('<div id="favq">'+quickAddHtml()+'</div>');break;
     case 'favPick':startFoodLog(d.id);break;
     case 'freqPick':{var fe=FREQ[d.key];if(!fe)break;startFoodLog(ensureFood(fe));break}
-    case 'favToggle':{var on=toggleFav(d.id);t.classList.toggle('on',on);toast(on?'Saved to favorites':'Removed from favorites');if(!t.closest('.sheet'))render(true);break}
-    case 'freqStar':{var fe2=FREQ[d.key];if(!fe2)break;var fid2=ensureFood(fe2),on2=toggleFav(fid2);toast(on2?'Saved to favorites':'Removed from favorites');render(true);break}
+    case 'favToggle':{var on=toggleFav(d.id);t.classList.toggle('on',on);toast(on?'Saved to favorites':'Removed from favorites');if(!t.closest('.sheet')||$('#favq'))render(true);break}
+    case 'freqStar':{var fe2=FREQ[d.key];if(!fe2)break;var fid2=ensureFood(fe2),on2=toggleFav(fid2);t.classList.toggle('on',on2);toast(on2?'Saved to favorites':'Removed from favorites');render(true);break}
     case 'efFav':{var lc=findEntry(EF.id);if(!lc)break;var on3=toggleFav(ensureFood(lc.e));t.classList.toggle('on',on3);toast(on3?'Saved to favorites':'Removed from favorites');render(true);break}
     case 'pmo':ui.pm=Math.min(0,(ui.pm||0)+(+d.d));render(true);break;
     case 'pview':ui.pv=d.v;render(true);break;

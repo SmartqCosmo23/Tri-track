@@ -1,7 +1,7 @@
 /* Tri-track service worker: the app opens with no connection.
    The page is fetched fresh when online (so updates arrive) and served from the cache when offline.
    Food lookups (Open Food Facts, USDA) always go to the network and are never cached here. */
-var CACHE='tritrack-v2';
+var CACHE='tritrack-v3';
 var SHELL=['./','index.html','manifest.webmanifest','apple-touch-icon.png','icons/icon-192.png','icons/icon-512.png',
   'fonts/dm-sans-latin-400-normal.woff2','fonts/dm-sans-latin-500-normal.woff2','fonts/dm-sans-latin-600-normal.woff2','fonts/dm-sans-latin-700-normal.woff2','fonts/fraunces-latin-opsz-normal.woff2',
   'fonts/barlow-condensed-latin-500-normal.woff2','fonts/barlow-condensed-latin-600-normal.woff2','fonts/barlow-latin-400-normal.woff2','fonts/barlow-latin-500-normal.woff2','fonts/barlow-latin-600-normal.woff2','fonts/ibm-plex-mono-latin-400-normal.woff2','fonts/ibm-plex-mono-latin-500-normal.woff2','fonts/instrument-sans-latin-variable-normal.woff2','fonts/newsreader-latin-variable-normal.woff2'];
