@@ -474,6 +474,31 @@ h2.sh,.dhead h2{font:500 24px/1.2 var(--font-display);}
 .sh-row{display:flex;align-items:center;justify-content:space-between;gap:var(--sp3)}
 .sh-row .sh{margin-right:auto}
 .sh-row .fstar{position:static;flex:none}
+/* Train: Start workout, then the body map beside a ranked list */
+.startrow{display:flex;gap:10px;margin-top:var(--sp4)}
+.startbtn{flex:1;min-height:64px;border:0;border-radius:var(--r-card);background:var(--acc);color:var(--on-accent);display:flex;align-items:center;justify-content:center;gap:12px;font:600 17px var(--font);cursor:pointer;transition:transform .15s var(--ease)}
+.startbtn:active{transform:scale(.98)}
+.startbtn .sp{width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.14);display:grid;place-items:center}
+.startbtn svg{width:20px;height:20px;fill:currentColor}
+.pastbtn{flex:none;width:64px;min-height:64px;border:0;border-radius:var(--r-card);background:var(--s2);color:var(--ink2);display:grid;place-items:center;cursor:pointer}
+.pastbtn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.card.mapd{padding:var(--sp4);margin-top:var(--sp5)}
+.mapd-h{display:flex;align-items:center;justify-content:space-between;gap:var(--sp3)}
+.mapd-h .sh{margin:0}
+.mapd-b{display:flex;gap:14px;margin-top:var(--sp3);align-items:flex-start}
+.mapd-f{flex:none;width:160px;display:flex;flex-direction:column;gap:10px}
+.mapd-f svg{display:block;width:160px;height:auto}
+.mapd-l{flex:1;min-width:0;display:flex;flex-direction:column}
+.mapd-cap{font:500 11px/1.2 var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin:6px 0 4px}
+.mrow{display:block;width:calc(100% + 12px);margin:0 -6px;padding:4px 6px;border:0;border-radius:10px;background:none;color:var(--ink2);text-align:left;cursor:pointer;font:400 13px/1.2 var(--font)}
+.mrow-t{display:flex;justify-content:space-between}
+.mrow-t b{font-weight:600;color:var(--ink)}
+.mrow.zero .mrow-t b{color:var(--warn)}
+.mrow-bar{display:block;height:4px;border-radius:2px;background:var(--s3);margin-top:5px;overflow:hidden}
+.mrow-bar i{display:block;height:100%;width:var(--w);border-radius:2px}
+.mrow.on{background:var(--s2);color:var(--ink)}
+.mapd-foot{display:flex;align-items:center;justify-content:space-between;gap:var(--sp3);margin-top:var(--sp3)}
+.mapd-foot .note{margin:0}
 /* favorites + frequent: one bar on Fuel that opens a sheet */
 .qa-bar{display:flex;align-items:center;gap:var(--sp3);width:100%;min-height:60px;margin-top:var(--sp2);padding:0 var(--sp4);border:0;border-radius:var(--r-card);background:var(--s1);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);text-align:left;cursor:pointer;transition:transform .18s var(--ease)}
 .qa-bar:active{transform:scale(.98)}
@@ -2378,11 +2403,17 @@ function viewHome(){
 function bodyMapHtml(){
   var r=muscleStats(ui.period),st=r.st,max=1,tot=0;
   Object.keys(st).forEach(function(k){max=Math.max(max,st[k].sets);tot+=st[k].sets});
-  var periods=[['7','7 days'],['30','30 days'],['all','All time']],h='',hm=heatMax(st);
+  var periods=[['7','7d'],['30','30d'],['all','All']],h='',hm=heatMax(st);
   if(ui.sel==='steps')ui.sel=null;
-  h+='<p class="hd">Body map</p><div class="seg" role="group" aria-label="Period">'+periods.map(function(p){return '<button class="'+(ui.period===p[0]?'on':'')+'" data-a="period" data-p="'+p[0]+'">'+p[1]+'</button>'}).join('')+'</div>';
-  h+='<section class="glass bodycard"><button class="btn sm photobtn" data-a="photo">Photo</button>'+bodySvg(st,max,ui.sel)+'<div class="legend"><span>Least trained</span><i></i><span>Most</span></div><p class="note hmn">Colour blends how often and how much you train each muscle.</p></section>';
-  h+='<div class="chips">'+MUSCLES.map(function(m){var n=(st[m.id]||{}).sets||0;return '<button class="chip'+(ui.sel===m.id?' on':'')+'" data-a="muscle" data-m="'+m.id+'"><i class="hdot" style="background:'+muscleHeat(st,m.id,hm[0],hm[1]).css+'"></i>'+m.name+' <b class="num">'+n+'</b></button>'}).join('')+'</div>';
+  var side=ui.side==='back'?'back':'front';
+  var rank=MUSCLES.map(function(m){return {id:m.id,name:m.name,n:(st[m.id]||{}).sets||0}}).sort(function(x,y){return y.n-x.n});
+  h+='<section class="glass card mapd"><div class="mapd-h"><h2 class="sh">Body map</h2><div class="seg" role="group" aria-label="Period">'+periods.map(function(p){return '<button class="'+(ui.period===p[0]?'on':'')+'" data-a="period" data-p="'+p[0]+'">'+p[1]+'</button>'}).join('')+'</div></div>';
+  h+='<div class="mapd-b"><div class="mapd-f">'+bodySvg(st,max,ui.sel,side)+'<div class="seg" role="group" aria-label="Body view"><button class="'+(side==='front'?'on':'')+'" data-a="mapSide" data-v="front">Front</button><button class="'+(side==='back'?'on':'')+'" data-a="mapSide" data-v="back">Back</button></div></div>';
+  h+='<div class="mapd-l"><p class="mapd-cap">Sets by muscle</p>'+rank.map(function(m){
+    var c=muscleHeat(st,m.id,hm[0],hm[1]).css;
+    return '<button class="mrow'+(ui.sel===m.id?' on':'')+(m.n?'':' zero')+'" data-a="muscle" data-m="'+m.id+'" aria-pressed="'+(ui.sel===m.id)+'"><span class="mrow-t"><span>'+m.name+'</span><b class="num">'+m.n+'</b></span><span class="mrow-bar"><i style="--w:'+Math.round(m.n/max*100)+'%;background:'+c+'"></i></span></button>';
+  }).join('')+'</div></div>';
+  h+='<div class="mapd-foot"><p class="note">Tap a muscle for details</p><button class="btn sm" data-a="photo">Photo</button></div></section>';
   h+='<section class="glass detail">';
   if(ui.sel){
     var o=st[ui.sel]||{sets:0,vol:0,last:0,ex:{}};
@@ -3033,11 +3064,13 @@ function viewWorkout(){
   if(!a){
     var recent=S.sessions.filter(function(s){return s.end&&s.ex.some(function(x){return x.s.length})}).sort(function(x,y){return y.t-x.t}).slice(0,4);
     var h='<header class="top"><div><p class="eyebrow">No workout in progress</p><h1>Train</h1></div></header>';
-    h+='<section class="glass card"><h2 class="sh" style="margin-top:0">Ready when you are</h2><p class="note">Pick your exercises, spin the wheels for reps and weight, and log each set. Volume adds up as you go.</p><button class="btn accent block" style="margin-top:16px" data-a="start">Start workout</button><button class="link" style="margin-top:8px" data-a="pastOpen">Log a past workout</button></section><button class="btn block" data-a="tab" data-t="exercises">Exercise library</button>';
+    h+='<div class="startrow"><button class="startbtn" data-a="start"><span class="sp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span>Start workout</button><button class="pastbtn" data-a="pastOpen" aria-label="Log a past workout"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button></div>';
+    h+=bodyMapHtml();
+    h+='<button class="btn block" data-a="tab" data-t="exercises">Exercise library</button>';
     if(recent.length){
       h+='<section class="glass card"><div class="sec"><h3>Recent</h3><button class="link" data-a="tab" data-t="progress">History</button></div>'+recent.map(function(s){var t=sessTot(s);return '<button class="row" data-a="viewS" data-id="'+esc(s.id)+'"><span class="rn"><b>'+esc(s.name)+'</b><small style="display:block;color:var(--ink2)">'+dlabel(s.t)+' · '+t.sets+' sets</small></span><span class="num" style="color:var(--ink2)">'+fmt(t.vol)+' '+S.unit+'</span></button>'}).join('')+'</section>';
     }
-    h+=bodyMapHtml()+trainInsights();
+    h+=trainInsights();
     return h;
   }
   var t=sessTot(a);
@@ -3522,6 +3555,7 @@ function act(a,t,e){
   switch(a){
     case 'tab':if(d.t==='fuel')ui.day=dkey(Date.now());ui.tab=d.t;closeSheet();render();break;
     case 'period':ui.period=d.p;render(true);break;
+    case 'mapSide':ui.side=d.v==='back'?'back':'front';render(true);break;
     case 'dock':ui.dock=!dockOpen();try{localStorage.setItem('liftlog.dock',ui.dock?'1':'0')}catch(x){}render(true);break;
     case 'dockMap':openSheet(dockSheet());break;
     case 'muscle':if(d.m==='steps'){ui.stepDay=null;openSheet(stepsDetail(),'steps');break}ui.sel=ui.sel===d.m?null:d.m;render(true);break;
