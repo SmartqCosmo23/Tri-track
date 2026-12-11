@@ -935,6 +935,7 @@ function mapMuscle(s){
 
 /* ---------- state ---------- */
 var LS='liftlog.v1';
+var DEMO=/[?&]demo(=|&|$)/.test(location.search)||location.hash==='#demo';if(DEMO)LS='liftlog.demo';
 var S=null, EX={}, ui={tab:'home',period:'7',sel:null,openEx:null,exQ:'',exF:'all',histN:20,added:null,day:null,varSel:{},varAdd:null}, WV={};
 function defaults(){return fill({sv:3,unit:'lb',exercises:seedExercises(),goals:{weekly:3,lifts:[]},activeId:null,sessions:[],demo:false})}
 function fill(o){if(!o.goals)o.goals={weekly:3,lifts:[]};if(!o.me)o.me=null;if(!o.plan)o.plan=null;if(!o.weights)o.weights={};if(!o.checkins)o.checkins=[];if(!o.steps)o.steps={};if(!o.foods)o.foods=[];if(!o.food)o.food={};if(!o.stepGoal)o.stepGoal=0;if(o.name==null)o.name='';if(!o.favs)o.favs=[];if(!o.theme)o.theme='';if(o.garmin===undefined)o.garmin=null;if(!o.prefs)o.prefs={};if(o.goals&&o.goals.muscles==null)o.goals.muscles=8;if(o.goals&&!Array.isArray(o.goals.rest))o.goals.rest=[];if(!Array.isArray(o.routines))o.routines=[];
@@ -3241,6 +3242,7 @@ function dataCard(){
 }
 function wipeAll(){
   STORE.lock=true;
+  if(DEMO){try{localStorage.removeItem(LS)}catch(e){}location.reload();return}
   try{Object.keys(localStorage).forEach(function(k){if(k.indexOf('liftlog.')===0)localStorage.removeItem(k)})}catch(e){}
   var go=function(){location.reload()};
   try{var r=indexedDB.deleteDatabase('tritrack');r.onsuccess=r.onerror=r.onblocked=go;setTimeout(go,1500)}catch(e){go()}
@@ -4494,7 +4496,81 @@ function migrate(raw){
   }
   return ch;
 }
+/* ---------- demo mode: open the app with ?demo to get a sample year for filming and screenshots ----------
+   Sample data only. It lives under its own storage key (liftlog.demo), is rebuilt fresh every time the demo link opens,
+   and never reads, changes or deletes the real log (liftlog.v1) or real photos. Open the normal link to leave. */
+function demoState(){
+  var seed=20261210,rnd=function(){seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296};
+  var rr=function(a,b){return a+(b-a)*rnd()},ri=function(a,b){return Math.round(rr(a,b))};
+  var kg=function(lb){return Math.round(lb/KG_LB*1e4)/1e4},r5=function(x){return Math.round(x/5)*5};
+  var lerp=function(pts,i){for(var j=1;j<pts.length;j++)if(i<=pts[j][0]){var a=pts[j-1],b=pts[j];return a[1]+(b[1]-a[1])*(i-a[0])/(b[0]-a[0])}return pts[pts.length-1][1]};
+  var N=340,today=new Date();today.setHours(12,0,0,0);
+  var dayAt=function(i,h,m){var d=new Date(today);d.setDate(d.getDate()-(N-i));d.setHours(h,m||0,0,0);return d.getTime()};
+  var inW=function(i,w){return i>=w[0]&&i<=w[1]};
+  var SLUMPS=[[60,72],[200,243],[290,296]],GAP=N-12;
+  var WT=[[0,180],[165,170],[200,170.5],[243,178],[300,172.6],[340,171.4]];
+  var BENCH=[[0,185],[60,192],[72,188],[200,210],[243,198],[280,202],[340,220]];
+  var SQUAT=[[0,225],[60,235],[72,230],[200,260],[243,245],[280,250],[340,275]];
+  var KC=2200,SG=10000;
+  var M={
+    breakfast:[['Greek yogurt bowl with berries','1 bowl',380,32,48,7],['Eggs and toast','3 eggs, 2 slices',450,26,32,22],['Protein oats','1 bowl',520,38,68,10],['Breakfast burrito','1 burrito',560,34,48,24]],
+    lunch:[['Chicken rice bowl','1 bowl',620,48,70,14],['Turkey sandwich','1 sandwich',540,38,52,18],['Steak salad','1 plate',580,46,24,32],['Chicken wrap','1 wrap',560,42,50,18]],
+    dinner:[['Salmon, rice and broccoli','1 plate',680,46,62,24],['Lean beef tacos','3 tacos',650,44,54,26],['Chicken pasta','1 plate',700,50,80,16],['Chicken stir fry','1 plate',620,48,58,18]],
+    snack:[['Protein shake','1 scoop',160,30,4,2],['Apple and peanut butter','1 apple, 1 tbsp',190,4,28,8],['Protein bar','1 bar',220,20,24,7],['Cottage cheese','1 cup',180,24,8,5]]
+  };
+  var foods=[],fidOf={};
+  Object.keys(M).forEach(function(m){M[m].forEach(function(x){var id='demo-'+slug(x[0]);fidOf[x[0]]=id;foods.push({id:id,name:x[0],serv:x[1],k:x[2],p:x[3],c:x[4],f:x[5]})})});
+  var S={sv:3,unit:'lb',name:'',exercises:seedExercises(),activeId:null,sessions:[],weights:{},steps:{},food:{},foods:foods,checkins:[],favs:[],prefs:{},theme:'',stepGoal:0,garmin:null,routines:[],
+    goals:{weekly:4,muscles:8,rest:[2,6],sh:[{t:0,n:SG}],kh:[{t:0,n:KC}],wh:[{t:0,n:4}],lifts:[{id:'demo-g1',e:'bench-press-barbell',t:kg(225)},{id:'demo-g2',e:'squat-barbell',t:kg(285)}]},
+    me:{custom:1},plan:{kcal:KC,p:180,c:220,f:68,stepGoal:SG,pv:3,custom:1,t:dayAt(0,7),weight0:kg(180)}};
+  S.routines=[{id:'rdemo-up',name:'Upper',ex:['bench-press-barbell','bent-over-row-barbell','overhead-press-barbell','lat-pulldown-cable','bicep-curl-dumbbell']},
+              {id:'rdemo-lo',name:'Lower',ex:['squat-barbell','romanian-deadlift-barbell','leg-press-machine','lying-leg-curl-machine','standing-calf-raise-machine']}];
+  S.favs=[fidOf['Protein shake'],fidOf['Chicken rice bowl'],fidOf['Greek yogurt bowl with berries']];
+  var sets=function(lb,reps,n){var o=[];for(var k=0;k<n;k++)o.push([reps-(k===n-1&&rnd()<.4?1:0),kg(lb)]);return o};
+  var lift=function(i,dip){var b=lerp(BENCH,i)*dip,s=lerp(SQUAT,i)*dip;return {b:b,s:s}};
+  var day=function(i,q){/* q: 'good' | 'miss' | 'slump' | 'gap' */
+    var t=dayAt(i,12),k=dkey(t),wd=(new Date(t).getDay()+6)%7,train=wd===0||wd===1||wd===3||wd===4,slump=q==='slump';
+    if(slump&&rnd()<.3)return; /* nothing logged at all that day */
+    /* weigh-in most mornings */
+    if(rnd()<(slump?.35:.75))S.weights[k]=Math.round(kg(lerp(WT,i)+rr(-.7,.7))*100)/100;
+    /* steps */
+    var miss=q==='miss'?ri(0,2):-1; /* 0 steps, 1 calories, 2 workout */
+    S.steps[k]=slump?ri(3800,7600):miss===0?ri(6800,9300):ri(10200,13400);
+    if(i===N)S.steps[k]=ri(10300,11200);
+    /* food: pick one item per meal, then size the snack so the day lands where it should */
+    var target=q==='gap'?2910:slump?ri(2450,2950):miss===1?ri(2480,2700):ri(2080,2300);
+    var pick=function(m){return M[m][ri(0,M[m].length-1)]};
+    var b=pick('breakfast'),l=pick('lunch'),d=pick('dinner');
+    var entries=[['breakfast',b,1,7,40],['lunch',l,1,12,30],['dinner',d,1,18,45]];
+    var left=target-b[2]-l[2]-d[2];
+    if(q==='gap'){entries[0]=['breakfast',M.breakfast[1],1,8,10];entries[1]=['lunch',M.lunch[1],1,12,40];entries[2]=['dinner',['Pizza night','4 slices',1360,56,148,58],1,19,30];entries.push(['snack',['Ice cream','1 pint',560,10,64,30],1,21,15]);left=0}
+    var sn=M.snack.slice().sort(function(){return rnd()-.5});
+    for(var j=0;j<sn.length&&left>120;j++){entries.push(['snack',sn[j],1,15,ri(0,50)]);left-=sn[j][2]}
+    if(left>200){var q2=Math.round((1+left/b[2])*4)/4;entries[0][2]=q2}
+    S.food[k]=entries.map(function(e,n){var x=e[1],qq=e[2],fid=fidOf[x[0]];var o={id:'f'+k.replace(/-/g,'')+n,t:dayAt(i,e[3],e[4]),meal:e[0],name:x[0],serv:x[1],q:qq,k:Math.round(x[2]*qq),p:r1(x[3]*qq),c:r1(x[4]*qq),f:r1(x[5]*qq)};if(fid)o.fid=fid;return o});
+    /* workout */
+    var doTrain=train&&miss!==2&&!(slump&&rnd()<.65);
+    if(doTrain){
+      var L=lift(i,slump?.97:1),up=wd===0||wd===3,st=dayAt(i,17,ri(30,55));
+      var ex=up?[{e:'bench-press-barbell',s:sets(r5(L.b),6,3)},{e:'bent-over-row-barbell',s:sets(r5(L.b*.78),8,3)},{e:'overhead-press-barbell',s:sets(r5(L.b*.6),8,3)},{e:'lat-pulldown-cable',s:sets(r5(L.b*.68),10,3)},{e:'bicep-curl-dumbbell',s:sets(r5(L.b*.16),12,3)}]
+                :[{e:'squat-barbell',s:sets(r5(L.s),5,3)},{e:'romanian-deadlift-barbell',s:sets(r5(L.s*.8),8,3)},{e:'leg-press-machine',s:sets(r5(L.s*1.6),10,3)},{e:'lying-leg-curl-machine',s:sets(r5(L.s*.36),12,3)},{e:'standing-calf-raise-machine',s:sets(r5(L.s*.7),12,3)}];
+      S.sessions.push({id:'demo'+k.replace(/-/g,''),t:st,end:st+ri(55,75)*60e3,name:up?'Upper':'Lower',ex:ex});
+    }
+  };
+  for(var i=0;i<=N;i++){
+    var q='good';
+    if(SLUMPS.some(function(w){return inW(i,w)}))q='slump';
+    else if(i===GAP)q='gap';
+    else if(i<N-30&&rnd()<.13)q='miss';
+    day(i,q);
+  }
+  /* weekly check-ins, the last one yesterday, so no check-in card covers the screen */
+  for(var c=N-1;c>0;c-=7)S.checkins.push({t:dayAt(c,8),wKg:Math.round(kg(lerp(WT,c))*100)/100,a:{},rate:null,type:'log',dk:0});
+  S.checkins.sort(function(a,b){return a.t-b.t});
+  return fill(S);
+}
 try{
+  if(DEMO){try{localStorage.setItem(LS,JSON.stringify(demoState()))}catch(e){}document.title='Tri-track (sample data)'}
   S=loadLocal();
   var fresh=!S;
   if(!S)S=defaults();
@@ -4505,7 +4581,7 @@ try{
   render();
   if(S.me&&S.goals&&(!Array.isArray(S.goals.sh)||!Array.isArray(S.goals.kh)))saveLocal(); /* record today's goals before any change on an upgraded save */
   if(!S.me)openOnboarding();else staleCheck();
-  loadPhotos();
+  if(!DEMO)loadPhotos();
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){})}catch(e){}
   try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}
 }catch(err){console.error(err);recovery(err)}
