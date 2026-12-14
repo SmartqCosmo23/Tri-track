@@ -1,6 +1,6 @@
 {
-  "name": "Tri-track",
-  "short_name": "Tri-track",
+  "name": "Traq",
+  "short_name": "Traq",
   "description": "Track calories, steps and resistance training in one place.",
   "start_url": "./",
   "scope": "./",

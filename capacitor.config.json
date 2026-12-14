@@ -1,0 +1,9 @@
+{
+  "appId": "com.quinceysmart.traq",
+  "appName": "Traq",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#141916"
+  }
+}
