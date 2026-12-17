@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#141916">
 <meta name="color-scheme" content="dark">
 <title>Tri-track</title>
-<meta name="claude:search" content="Fitness tracker for phones. Log workouts, food, steps and body weight, and see daily goals as a triangle that closes one side per goal. Includes a month calendar, streaks, a muscle map, barcode food lookup and four colour themes.">
+<meta name="claude:search" content="Fitness tracker for phones. Log workouts, food, steps and body weight, and see daily goals as a triangle that closes one side per goal. Includes a month calendar, streaks, a muscle map, barcode food lookup and five colour themes, including a glass one.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tri-track">
@@ -37,6 +37,7 @@
 html[data-theme="graphite"]{--bg:#121213;--sheet:#19191b;--s1:#1a1a1c;--s2:#232325;--s3:#2d2d30;--seg:#37373b;--ink:#ECEAE4;--ink2:#A8A7A3;--ink3:#8A8985;--lift:#EE8A4A;--steps:#82B4D8;--fuel:#B5C48E;--warn:#E98378;--bg-rgb:18,18,19;--ink-rgb:236,234,228;--lift-rgb:238,138,74;--steps-rgb:130,180,216;--fuel-rgb:181,196,142;--acc:#EE8A4A;--on-accent:#1b120b;--r-card:14px;--r-btn:10px;--r-ctl:10px;--font:"Instrument Sans",system-ui,sans-serif;--font-display:var(--font)}
 html[data-theme="paper"]{--bg:#F6F2E9;--sheet:#FBF8F1;--s1:transparent;--s2:#EDE7DA;--s3:#E2DACA;--seg:#FBF8F1;--ink:#211D18;--ink2:#5B5347;--ink3:#756C5E;--lift:#A8402B;--steps:#2B5585;--fuel:#4D6B35;--warn:#A8322B;--bg-rgb:246,242,233;--ink-rgb:33,29,24;--lift-rgb:168,64,43;--steps-rgb:43,85,133;--fuel-rgb:77,107,53;--line:rgba(33,29,24,.16);--acc:#211D18;--on-accent:#F6F2E9;--r-card:0px;--r-btn:6px;--r-ctl:6px;--font:"Instrument Sans",system-ui,sans-serif;--font-display:Newsreader,Georgia,serif;--font-num:"IBM Plex Mono",ui-monospace,monospace;color-scheme:light}
 html[data-theme="mist"]{--bg:#ECEEEF;--sheet:#FFFFFF;--s1:#FFFFFF;--s2:#F1F3F4;--s3:#E1E5E7;--seg:#FFFFFF;--ink:#15181A;--ink2:#4C5459;--ink3:#687177;--lift:#C92A2A;--steps:#1B62A8;--fuel:#23783F;--warn:#B42318;--bg-rgb:236,238,239;--ink-rgb:21,24,26;--lift-rgb:201,42,42;--steps-rgb:27,98,168;--fuel-rgb:35,120,63;--acc:#C92A2A;--on-accent:#FFFFFF;--r-card:12px;--r-btn:8px;--r-ctl:8px;--font:Barlow,system-ui,sans-serif;--font-display:"Barlow Condensed",Barlow,sans-serif;--font-num:var(--font-display);color-scheme:light}
+html[data-theme="night"]{--bg:#07090B;--sheet:#0E1114;--s1:#0D1013;--s2:#15191D;--s3:#1E2328;--seg:#262C32;--ink:#F3F5F7;--ink2:#A9B1B9;--ink3:#87909A;--lift:#FF9C6C;--steps:#72C2F2;--fuel:#A6E08D;--warn:#FF8A80;--bg-rgb:7,9,11;--ink-rgb:243,245,247;--lift-rgb:255,156,108;--steps-rgb:114,194,242;--fuel-rgb:166,224,141;--acc:#F3F5F7;--on-accent:#07090B}
 :root{--line:rgba(var(--ink-rgb),.09);--line2:rgba(var(--ink-rgb),.2);--edge:rgba(var(--ink-rgb),.2)}
 
 /* Flat surfaces and hairlines. Colour means data: --lift lifting, --steps steps, --fuel calories.
@@ -851,6 +852,15 @@ section.glass.dock{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom
 .rtl .x{width:40px;height:40px;font-size:17px}
 .rtl .x[disabled]{opacity:.3;cursor:default}
 .prlist{margin-top:var(--sp4)}
+/* ===== Clear night: dark glass with one faint window reflection ===== */
+html[data-theme="night"] .bg{background:linear-gradient(122deg,transparent 16%,rgba(255,255,255,.055) 23%,transparent 30%,transparent 50%,rgba(255,255,255,.03) 53%,transparent 57%),radial-gradient(120% 55% at 100% 0%,#121820 0%,transparent 62%),var(--bg)}
+html[data-theme="night"] #main .glass,html[data-theme="night"] #main .card,html[data-theme="night"] .qa-bar,html[data-theme="night"] .opt{background:rgba(255,255,255,.035);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(255,255,255,.07),0 14px 34px rgba(0,0,0,.5)}
+html[data-theme="night"] #main .btn:not(.accent),html[data-theme="night"] .sheet .btn:not(.accent),html[data-theme="night"] #main .chip:not(.on),html[data-theme="night"] .sheet .chip:not(.on),html[data-theme="night"] #main .seg,html[data-theme="night"] .sheet .seg,html[data-theme="night"] .sheet .inp,html[data-theme="night"] #main .inp{background:rgba(255,255,255,.06);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 0 1px rgba(255,255,255,.06)}
+html[data-theme="night"] .seg button.on{background:rgba(255,255,255,.13)}
+html[data-theme="night"] #nav{background:rgba(7,9,11,.62);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);border-top-color:rgba(255,255,255,.1)}
+html[data-theme="night"] .sheet{background:rgba(15,18,22,.84);-webkit-backdrop-filter:blur(30px) saturate(1.4);backdrop-filter:blur(30px) saturate(1.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+html[data-theme="night"] #toast{background:rgba(40,46,52,.82);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+@media (prefers-reduced-transparency:reduce){html[data-theme="night"] #main .glass,html[data-theme="night"] #main .card,html[data-theme="night"] .qa-bar,html[data-theme="night"] .opt{background:var(--s1);-webkit-backdrop-filter:none;backdrop-filter:none}html[data-theme="night"] .sheet{background:var(--sheet)}html[data-theme="night"] #nav{background:rgba(7,9,11,.96)}}
 </style>
 </head>
 <body>
@@ -1134,7 +1144,7 @@ function openFacts(){
 }
 
 /* ---------- v5: themes ---------- */
-var THEMES=[{id:'calm',name:'Quiet green',c:['#141916','#A9C7A0','#8FBACB','#E2A07C']},{id:'graphite',name:'Iron and chalk',c:['#121213','#EE8A4A','#82B4D8','#B5C48E']},{id:'paper',name:'Training log',light:1,c:['#F6F2E9','#211D18','#2B5585','#A8402B']},{id:'mist',name:'Meet day',light:1,c:['#ECEEEF','#C92A2A','#1B62A8','#23783F']}];
+var THEMES=[{id:'calm',name:'Quiet green',c:['#141916','#A9C7A0','#8FBACB','#E2A07C']},{id:'graphite',name:'Iron and chalk',c:['#121213','#EE8A4A','#82B4D8','#B5C48E']},{id:'paper',name:'Training log',light:1,c:['#F6F2E9','#211D18','#2B5585','#A8402B']},{id:'mist',name:'Meet day',light:1,c:['#ECEEEF','#C92A2A','#1B62A8','#23783F']},{id:'night',name:'Clear night',c:['#07090B','#A6E08D','#72C2F2','#FF9C6C']}];
 function themePref(){try{return localStorage.getItem('liftlog.theme')||'calm'}catch(e){return 'calm'}}
 /* a theme that no longer exists falls back to the first one */
 function themeOf(id){return THEMES.find(function(x){return x.id===id})||THEMES[0]}
