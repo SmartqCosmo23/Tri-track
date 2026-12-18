@@ -2297,6 +2297,47 @@ function scanZoom(){
 }
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&SC)scanClose()});
 document.addEventListener('visibilitychange',function(){if(document.hidden&&SC&&SC.stream)scanClose()});
+/* ---------- Apple Health steps (iPhone app only) ----------
+   Read only. S.hk={on,t}: on = the user connected Health, t = last sync that returned data.
+   S.stepSrc[day]='h' marks a step count that came from Health. Health updates its own days;
+   a number typed by hand is only replaced when Health has more steps for that day. */
+var HK={avail:null,busy:false,last:0,n:null};
+function hkP(){try{return !DEMO&&window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()&&Capacitor.Plugins&&Capacitor.Plugins.TraqHealth||null}catch(e){return null}}
+function hkCheck(){var P=hkP();if(!P){HK.avail=false;return Promise.resolve(false)}if(HK.avail!=null)return Promise.resolve(HK.avail);
+  return P.isAvailable().then(function(r){HK.avail=!!(r&&r.available);return HK.avail}).catch(function(){HK.avail=false;return false})}
+function hkOn(){return !!(HK.avail&&S.hk&&S.hk.on&&hkP())}
+function hkApply(list){
+  var tk=dkey(Date.now()),ch=false;if(!S.stepSrc)S.stepSrc={};
+  (list||[]).forEach(function(d){
+    var k=dkey(+d.t),v=Math.round(+d.steps),cur=S.steps[k];
+    if(!DKR.test(k)||k>tk||!(v>0)||v>200000)return;
+    if(cur==null||S.stepSrc[k]==='h'||v>cur){if(cur!==v||S.stepSrc[k]!=='h'){S.steps[k]=v;S.stepSrc[k]='h';ch=true}}
+  });
+  return ch;
+}
+function hkSync(force){
+  var P=hkP();if(!P||!hkOn()||HK.busy)return Promise.resolve(false);
+  if(!force&&Date.now()-HK.last<60000)return Promise.resolve(true);
+  HK.busy=true;HK.last=Date.now();
+  var tk=dkey(Date.now()),g=stepGoal(),before=S.steps[tk]||0;
+  return P.dailySteps({days:S.hk.t?7:60}).then(function(r){
+    var list=(r&&r.days)||[],ch=hkApply(list);HK.n=list.length;
+    if(list.length)S.hk.t=Date.now();
+    if(ch||list.length)save('profile');
+    var win=ch&&before<g&&(S.steps[tk]||0)>=g;
+    render(!(win&&ui.tab==='home'));if(win)toast('Step goal met');
+    return true;
+  }).catch(function(){return false}).then(function(ok){HK.busy=false;return ok});
+}
+function hkBlock(){
+  if(!HK.avail)return '';
+  if(!hkOn())return '<div class="hrow" style="margin-top:14px"><span>Apple Health<small>Fill in your steps automatically from your iPhone, and from a watch that shares steps with Health, like Garmin or Apple Watch</small></span><button class="btn accent sm" data-a="hkConnect">Connect</button></div>';
+  var when=S.hk.t?'Updated '+new Date(S.hk.t).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):'Waiting for steps from Health';
+  return '<div class="hrow" style="margin-top:14px"><span>Apple Health<small>'+when+'</small></span><button class="btn sm" data-a="hkSync">Update</button></div>'+
+    (HK.n===0?'<p class="pnote">No steps yet? Open the Health app, tap your picture in the top corner, then Apps, then Traq, and turn on Steps.</p>':'')+
+    '<p class="pnote" style="margin-top:2px"><button class="link" style="padding-left:0" data-a="hkOff">Stop using Apple Health</button></p>';
+}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')hkSync()});
 /* ---------- steps import ---------- */
 var STI=null;
 function toKey(s){var m=String(s).match(/^(\d{4}-\d{2}-\d{2})/);if(m)return m[1];var t=parseDate(s);return isNaN(t)?null:dkey(t)}
@@ -2525,7 +2566,8 @@ function stepsDetail(){
   return '<div class="dhead"><h2 class="sh" style="margin:0">Steps</h2><div class="big"><b class="num">'+fmt(cur)+'</b>of '+fmt(goal)+'</div></div><div class="prog"><i style="--w:'+Math.min(100,cur/goal*100)+'%"></i></div>'+
     '<div class="kv"><div><span>Current streak</span><b class="num">'+sk.cur+' day'+(sk.cur===1?'':'s')+'</b></div><div><span>Best streak</span><b class="num">'+sk.best+' day'+(sk.best===1?'':'s')+'</b></div><div><span>7-day average</span><b class="num">'+fmt(avg)+'</b></div><div><span>Est. walking burn</span><b class="num">'+fmt(Math.round(cur*.0004*kg))+' kcal</b></div></div>'+
     '<div class="bars mini">'+days.map(function(d){return '<div class="bcol'+(d.k===tk?' cur':'')+'"><div class="btrack"><i style="--h:'+Math.max(3,d.v/mx*100).toFixed(1)+'%"></i></div><span class="bl">'+keyDate(d.k).toLocaleDateString(undefined,{weekday:'narrow'})+'</span></div>'}).join('')+'</div>'+
-    '<label class="lbl">Log steps for</label><div class="seg" role="group" aria-label="Day">'+[0,1,2,3].map(function(n){var kk=dkey(addDays(Date.now(),-n));return '<button class="'+(kk===sdk?'on':'')+'" data-a="stepDay" data-k="'+kk+'">'+(n===0?'Today':n===1?'Yesterday':keyDate(kk).toLocaleDateString(undefined,{weekday:'short'}))+(n&&S.steps[kk]==null?' •':'')+'</button>'}).join('')+'</div>'+
+    hkBlock()+
+    '<label class="lbl">'+(hkOn()?'Or log steps by hand for':'Log steps for')+'</label><div class="seg" role="group" aria-label="Day">'+[0,1,2,3].map(function(n){var kk=dkey(addDays(Date.now(),-n));return '<button class="'+(kk===sdk?'on':'')+'" data-a="stepDay" data-k="'+kk+'">'+(n===0?'Today':n===1?'Yesterday':keyDate(kk).toLocaleDateString(undefined,{weekday:'short'}))+(n&&S.steps[kk]==null?' •':'')+'</button>'}).join('')+'</div>'+
     '<div class="inrow" style="margin-top:10px"><input id="st-in" class="inp" type="number" inputmode="numeric" min="0" max="100000" aria-label="Steps" placeholder="'+(S.steps[sdk]||'For example 6500')+'"><button class="btn accent" data-a="stepsSave">Save</button></div>'+
     '<div class="hrow" style="margin-top:14px"><span>Daily goal<small>Your streak counts days at or above this</small></span><div class="stepper"><button data-a="stepGoal" data-d="-500" aria-label="Lower goal">−</button><b class="num">'+fmt(goal)+'</b><button data-a="stepGoal" data-d="500" aria-label="Raise goal">+</button></div></div>'+
     '<div class="actions"><button class="btn block" data-a="stepsImport">Import steps from a CSV</button></div>';
@@ -2890,19 +2932,25 @@ function act2(a,t,e){
     case 'stepsSave':{
       var sv=document.getElementById('st-in').value;if(sv===''||!(+sv>=0)){toast('Enter your steps');break}
       if(+sv>100000){toast('Steps should be 100,000 or fewer. Check the number.');break}
-      var svk=ui.stepDay||dkey(Date.now());var win=svk===dkey(Date.now())&&(S.steps[svk]||0)<stepGoal()&&+sv>=stepGoal();S.steps[svk]=Math.round(+sv);save('profile');ui.stepDay=null;closeSheet();render(!(win&&ui.tab==='home'));toast(win?'Step goal met':svk===dkey(Date.now())?'Steps saved':'Saved for '+keyDate(svk).toLocaleDateString(undefined,{weekday:'long'}));break;
+      var svk=ui.stepDay||dkey(Date.now());if(S.stepSrc)delete S.stepSrc[svk];var win=svk===dkey(Date.now())&&(S.steps[svk]||0)<stepGoal()&&+sv>=stepGoal();S.steps[svk]=Math.round(+sv);save('profile');ui.stepDay=null;closeSheet();render(!(win&&ui.tab==='home'));toast(win?'Step goal met':svk===dkey(Date.now())?'Steps saved':'Saved for '+keyDate(svk).toLocaleDateString(undefined,{weekday:'long'}));break;
     }
     case 'stepGoal':{var ng=clamp(stepGoal()+(+d.d),2000,30000);if(S.plan)S.plan.stepGoal=ng;else S.stepGoal=ng;save('profile');render(true);break}
     case 'stepsImport':openStepsImport();break;
     case 'stGo':{
-      Object.keys(STI.days).forEach(function(k){var v=STI.days[k];if(DKR.test(k)&&v>=0&&v<=200000&&k<=dkey(Date.now()))S.steps[k]=v});
+      Object.keys(STI.days).forEach(function(k){var v=STI.days[k];if(DKR.test(k)&&v>=0&&v<=200000&&k<=dkey(Date.now())){S.steps[k]=v;if(S.stepSrc)delete S.stepSrc[k]}});
       save('profile');closeSheet();render(true);toast('Imported '+STI.keys.length+' days of steps');break;
     }
     case 'photo':openPhoto();break;
     case 'stepDay':ui.stepDay=d.k;render(true);setTimeout(function(){var i=document.getElementById('st-in');if(i)i.focus()},50);break;
     case 'nudgeOff':try{localStorage.setItem('liftlog.nudge',dkey(Date.now()))}catch(e){}render(true);break;
     case 'stepsFix':ui.stepDay=d.k;openSheet(stepsDetail(),'steps');break;
-    case 'stepsOpen':ui.stepDay=null;openSheet(stepsDetail(),'steps');break;
+    case 'stepsOpen':ui.stepDay=null;openSheet(stepsDetail(),'steps');hkSync();break;
+    case 'hkConnect':{var HP=hkP();if(!HP)break;
+      HP.authorize().then(function(){S.hk={on:1,t:0};HK.n=null;save('profile');render(true);return hkSync(true)})
+        .then(function(ok){if(ok)toast(HK.n?'Steps added from Apple Health':'Connected to Apple Health')})
+        .catch(function(){toast('Apple Health could not be opened. Try again.')});break;}
+    case 'hkSync':hkSync(true).then(function(ok){toast(ok?(HK.n?'Steps updated':'No steps found in Apple Health'):'Could not read Apple Health. Try again.')});break;
+    case 'hkOff':{if(S.hk)S.hk.on=0;save('profile');render(true);toast('Stopped using Apple Health. Your logged steps stay.');break}
     case 'phView':PHV=d.v;setSheet(photoSheetHtml());break;
     case 'phReset':{var q0=PH[PHV];if(q0){for(var k0 in PHD)q0[k0]=PHD[k0];savePhotos();setSheet(photoSheetHtml());render(true)}break}
     case 'phRemove':PH[PHV]=null;savePhotos();setSheet(photoSheetHtml());render(true);break;
@@ -4726,6 +4774,7 @@ try{
   render();
   if(S.me&&S.goals&&(!Array.isArray(S.goals.sh)||!Array.isArray(S.goals.kh)))saveLocal(); /* record today's goals before any change on an upgraded save */
   if(!S.me)openOnboarding();else staleCheck();
+  hkCheck().then(function(a){if(!a)return;if(S.hk&&S.hk.on)hkSync(true);else if(SHLIVE==='steps')render(true)});
   if(!DEMO)loadPhotos();
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){})}catch(e){}
   try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}
