@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#141916">
 <meta name="color-scheme" content="dark">
-<title>Tri-track</title>
+<title>Traq</title>
 <meta name="claude:search" content="Fitness tracker for phones. Log workouts, food, steps and body weight, and see daily goals as a triangle that closes one side per goal. Includes a month calendar, streaks, a muscle map, barcode food lookup and five colour themes, including a glass one.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Tri-track">
+<meta name="apple-mobile-web-app-title" content="Traq">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://world.openfoodfacts.org https://api.nal.usda.gov; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1001,19 +1001,31 @@ function dlabel(t){return new Date(t).toLocaleDateString(undefined,{weekday:'sho
 /* Everything stays on this device. The main log lives in localStorage; photos live in IndexedDB.
    A save that fails (storage full) is never silent: a banner stays up until a save succeeds. */
 var STORE={err:false,bytes:0,lock:false};
+/* Native app (iPhone): the web view's storage can be cleared by iOS, so every save is also copied to the
+   app's own storage (Capacitor Preferences). On a fresh start the copy is checked and, if found, restored. */
+var NAT={hold:false,pend:null,t:0};
+function natP(){try{return window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()&&Capacitor.Plugins&&Capacitor.Plugins.Preferences||null}catch(e){return null}}
+function natFlush(){var P=natP();clearTimeout(NAT.t);if(!P||NAT.hold||NAT.pend==null)return;var j=NAT.pend;NAT.pend=null;P.set({key:LS,value:j}).catch(function(){})}
+function natMirror(j){if(DEMO||!natP())return;NAT.pend=j;clearTimeout(NAT.t);NAT.t=setTimeout(natFlush,400)}
+function natWipe(){var P=natP();NAT.pend=null;clearTimeout(NAT.t);if(!P)return Promise.resolve();return P.remove({key:LS}).catch(function(){})}
+function natRestore(){var P=natP();if(!P||DEMO)return;NAT.hold=true;
+  P.get({key:LS}).then(function(r){var v=r&&r.value;
+    if(v){try{var o=JSON.parse(v);if(o&&Array.isArray(o.sessions)&&Array.isArray(o.exercises)){STORE.lock=true;localStorage.setItem(LS,v);location.reload();return}}catch(e){}}
+    NAT.hold=false;natFlush()}).catch(function(){NAT.hold=false;natFlush()})}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')natFlush()});
 function save(){return saveLocal()}
 function saveLocal(){
   if(STORE.lock)return false;
   try{syncGoalHist()}catch(e){}
   var j;try{j=JSON.stringify(S)}catch(e){return false}
-  try{localStorage.setItem(LS,j);STORE.bytes=j.length;if(STORE.err){STORE.err=false;saveBanner()}return true}
+  try{localStorage.setItem(LS,j);STORE.bytes=j.length;natMirror(j);if(STORE.err){STORE.err=false;saveBanner()}return true}
   catch(e){STORE.err=true;saveBanner();return false}
 }
 function saveBanner(){
   var el=document.getElementById('saveerr');if(!el)return;
   if(!STORE.err){el.hidden=true;el.innerHTML='';return}
   el.hidden=false;
-  el.innerHTML='<div class="se-t"><b>Not saved</b><span>Tri-track\'s storage on this iPhone is full, so your latest changes will be lost when the app closes. Make a backup file now, then remove some progress photos.</span></div><div class="btnrow"><button class="btn sm" data-a="saveRetry">Try again</button><button class="btn accent sm" data-a="saveBackup">Make a backup</button></div>';
+  el.innerHTML='<div class="se-t"><b>Not saved</b><span>Traq\'s storage on this iPhone is full, so your latest changes will be lost when the app closes. Make a backup file now, then remove some progress photos.</span></div><div class="btnrow"><button class="btn sm" data-a="saveRetry">Try again</button><button class="btn accent sm" data-a="saveBackup">Make a backup</button></div>';
 }
 /* tiny IndexedDB key-value store */
 var IDBP=null;
@@ -1615,7 +1627,7 @@ function shareCard(Y,lay){
     lx+=x.measureText(leg[q][1]).width+80;
   }
   x.fillStyle=ink3;x.font='600 26px '+FB;x.textAlign='right';
-  x.fillText('Tri-track',W-PAD,top);x.textAlign='left';
+  x.fillText('Traq',W-PAD,top);x.textAlign='left';
   return c;
 }
 var MON3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1792,7 +1804,7 @@ function paceText(P){
   return 'About '+r1(v)+' '+S.unit+' per week '+(P.delta<0?'down':'up');
 }
 
-/* ---------- targets: you set them, Tri-track only tracks them ---------- */
+/* ---------- targets: you set them, Traq only tracks them ---------- */
 var OB=null;
 var CAL={p:4,c:4,f:9};
 var TG={mode:'g',ctx:'sheet',k:'',p:'',c:'',f:'',sg:10000,est:null};
@@ -1814,7 +1826,7 @@ function tgForm(){
     '<p class="note tg-warn" id="tg-warn" hidden>That is lower than most adults eat in a day. A doctor or registered dietitian can help you choose a target that fits you.</p>'+
     '<div class="chips" style="margin-top:12px"><span class="tg-lbl">Starting splits</span>'+[[30,40,30],[35,35,30],[25,45,30]].map(function(q){return '<button class="chip" data-a="tgSplit" data-s="'+q.join(',')+'">P'+q[0]+' · C'+q[1]+' · F'+q[2]+'</button>'}).join('')+'</div>'+
     '<button class="link" data-a="tgEst" style="padding-left:0;margin-top:4px">Estimate maintenance calories (optional)</button>'+
-    '<p class="note" style="font-size:13px">Leave a macro blank to log it without a target. These are your numbers. Tri-track tracks them and never changes them for you. It is not medical advice, so check with a doctor or registered dietitian before changing how you eat.</p>';
+    '<p class="note" style="font-size:13px">Leave a macro blank to log it without a target. These are your numbers. Traq tracks them and never changes them for you. It is not medical advice, so check with a doctor or registered dietitian before changing how you eat.</p>';
 }
 function tgLive(){
   tgRead();var g=tgGrams(),k=g.k,m=TG.mode,gi=function(i){return document.getElementById(i)};
@@ -1828,7 +1840,7 @@ function tgLive(){
   if(w)w.hidden=!(k>0&&k<1200);
 }
 function tgSheetHtml(){
-  return '<h2 class="sh">Your targets</h2><p class="note">Set the daily numbers you want to track against. Tri-track counts toward them and never changes them for you.</p>'+tgForm()+
+  return '<h2 class="sh">Your targets</h2><p class="note">Set the daily numbers you want to track against. Traq counts toward them and never changes them for you.</p>'+tgForm()+
     '<div class="btnrow"><button class="btn" data-a="closeSheet">Cancel</button><button class="btn accent" data-a="tgSave">Save</button></div>';
 }
 function openTargets(){tgLoad();TG.ctx='sheet';openSheet(tgSheetHtml());tgLive()}
@@ -1911,13 +1923,13 @@ function obSave(){
 function obHtml(){
   var s=OB.step,u=S.unit,h='<div class="onbin"><div class="dots">'+[0,1].map(function(i){return '<i class="'+(i<=s?'on':'')+'"></i>'}).join('')+'</div>';
   if(s===0){
-    h+='<div><p class="eyebrow">Welcome to Tri-track</p><h1>Let\'s get you set up</h1><p class="note" style="margin-top:8px">Log workouts, food and steps, and track them against goals you choose.</p></div>'+
+    h+='<div><p class="eyebrow">Welcome to Traq</p><h1>Let\'s get you set up</h1><p class="note" style="margin-top:8px">Log workouts, food and steps, and track them against goals you choose.</p></div>'+
       '<div><label class="lbl" for="ob-name" style="margin-top:0">First name</label><input id="ob-name" class="inp" maxlength="30" autocomplete="given-name" placeholder="What should we call you?" value="'+esc(OB.name||'')+'"></div>'+
       '<div class="seg" role="group" aria-label="Units"><button class="'+(u==='lb'?'on':'')+'" data-a="obUnit" data-u="lb">lb</button><button class="'+(u==='kg'?'on':'')+'" data-a="obUnit" data-u="kg">kg</button></div>'+
       '<div><label class="lbl" for="ob-w" style="margin-top:0">Today\'s weight ('+u+', optional)</label><input id="ob-w" class="inp" type="text" inputmode="decimal" autocomplete="off" value="'+(OB.kg?r1(wdisp(OB.kg)):'')+'"></div>'+
       '<div class="actions"><button class="btn accent block" data-a="obNext">Continue</button>'+(S.me?'<button class="link" data-a="obClose">Cancel</button>':'<button class="link" data-a="obSkip">Skip for now</button>')+'</div>';
   }else{
-    h+='<div><h1>Your three goals</h1><p class="note" style="margin-top:8px">Steps, calories and lifting. These three numbers are what the triangle on Today fills in, and you can change any of them any time. Tri-track tracks your numbers and never adjusts them.</p></div>'+
+    h+='<div><h1>Your three goals</h1><p class="note" style="margin-top:8px">Steps, calories and lifting. These three numbers are what the triangle on Today fills in, and you can change any of them any time. Traq tracks your numbers and never adjusts them.</p></div>'+
       '<section class="glass card">'+tgForm()+'</section>'+
       '<div class="goal" style="border:0;padding:0"><div class="hrow"><span>Daily step goal<small>You can change this any time</small></span><div class="stepper"><button data-a="obStepG" data-d="-500" aria-label="Lower">−</button><b class="num" id="ob-sg">'+fmt(TG.sg)+'</b><button data-a="obStepG" data-d="500" aria-label="Raise">+</button></div></div></div>'+
       '<div class="goal" style="border:0;padding:0"><div class="hrow"><span>Workouts per week<small>The lifting side of your triangle</small></span><div class="stepper"><button data-a="obWeek" data-d="-1" aria-label="Fewer workouts">−</button><b class="num" id="ob-wk">'+(OB.wk||3)+'</b><button data-a="obWeek" data-d="1" aria-label="More workouts">+</button></div></div></div>'+
@@ -2195,7 +2207,7 @@ function scanBlocked(name){
   else if(name==='NotReadableError')m='The camera is being used by another app. Close it and try again.';
   else if(name==='nodev')m='This browser view cannot open a live camera.';
   else m='Live camera is blocked in this view. It is either turned off for this page or this embedded view does not allow it.';
-  scMsg(m+' Take a photo of the barcode and Tri-track will read it, or type the digits.');
+  scMsg(m+' Take a photo of the barcode and Traq will read it, or type the digits.');
   var b=el.querySelector('.sc-act .btn');if(b)b.classList.add('pri');
   if(SC)SC.done=true;
 }
@@ -2339,7 +2351,7 @@ function photoSheetHtml(){
     '<div class="phprev" id="ph-prev">'+phPreview()+'</div></div>'+
     '<label class="btn block filebtn" for="ph-file">'+(p?'Replace':'Upload')+' '+PHV+' photo</label><input id="ph-file" type="file" accept="image/*" hidden>'+
     (p?PHS.map(function(g){return '<p class="sgrp">'+g[0]+'</p>'+g[1].map(function(r){return phSlider(p,r)}).join('')}).join('')+
-      '<div class="btnrow"><button class="btn" data-a="phReset">Reset fit</button><button class="btn accent" data-a="closeSheet">Done</button></div><div class="actions"><button class="link danger" data-a="phRemove">Remove photo</button></div>':'<p class="note" style="margin-top:12px">Your photo is stored privately in your Tri-track account.</p>');
+      '<div class="btnrow"><button class="btn" data-a="phReset">Reset fit</button><button class="btn accent" data-a="closeSheet">Done</button></div><div class="actions"><button class="link danger" data-a="phRemove">Remove photo</button></div>':'<p class="note" style="margin-top:12px">Your photo is stored privately in your Traq account.</p>');
 }
 function phPreview(){var r=muscleStats(ui.period),mx=1;Object.keys(r.st).forEach(function(k){mx=Math.max(mx,r.st[k].sets)});return bodySvg(r.st,mx,null,PHV,'pv',true)}
 function openPhoto(){PHV='front';openSheet(photoSheetHtml())}
@@ -2992,7 +3004,7 @@ function act2(a,t,e){
     case 'goalDir':if(/^(lose|maintain|gain)$/.test(d.v)){S.goals.dir=S.goals.dir===d.v?undefined:d.v;if(!S.goals.dir)delete S.goals.dir;save('profile');render(true)}break;
     case 'saveRetry':if(saveLocal())toast('Saved');break;
     case 'saveBackup':YOU.open=false;renderYou();EXP={kind:'json',range:'all',txt:''};openSheet(exportHtml());break;
-    case 'wipe':ask('Delete all Tri-track data on this iPhone? Workouts, food, steps, weights, photos and settings are removed. This cannot be undone.','Delete everything',function(){
+    case 'wipe':ask('Delete all Traq data on this iPhone? Workouts, food, steps, weights, photos and settings are removed. This cannot be undone.','Delete everything',function(){
       setTimeout(function(){ask('Are you sure? Make a backup first if you might want this data again.','Yes, delete it all',wipeAll)},50);
     });break;
     case 'logW':{
@@ -3037,7 +3049,7 @@ document.addEventListener('change',function(e){
     scanPhoto(f);try{t.value=''}catch(e){}
   }else if(t.id==='bk-file'){
     f.text().then(function(txt){
-      var raw;try{raw=JSON.parse(txt)}catch(x){throw new Error('That file is not a Tri-track backup file.')}
+      var raw;try{raw=JSON.parse(txt)}catch(x){throw new Error('That file is not a Traq backup file.')}
       var o=cleanBackup(raw),fr=isFresh();
       if(!o.sessions.length&&!Object.keys(o.food).length&&!Object.keys(o.steps).length&&!Object.keys(o.weights).length&&!o.foods.length&&!o.plan)throw new Error('That backup has nothing in it that can be restored.');
       ask('Restore '+restoreSummary(o)+'? Anything missing here is added. Nothing already here is changed or deleted.'+(fr?' Your units, goals, targets and theme also come from the backup.':''),'Restore',function(){
@@ -3370,7 +3382,7 @@ function wipeAll(){
   STORE.lock=true;
   if(DEMO){try{localStorage.removeItem(LS)}catch(e){}location.reload();return}
   try{Object.keys(localStorage).forEach(function(k){if(k.indexOf('liftlog.')===0)localStorage.removeItem(k)})}catch(e){}
-  var go=function(){location.reload()};
+  var nw=natWipe(),go=function(){nw.then(function(){location.reload()})};
   try{var r=indexedDB.deleteDatabase('tritrack');r.onsuccess=r.onerror=r.onblocked=go;setTimeout(go,1500)}catch(e){go()}
 }
 function backupObj(){
@@ -3407,7 +3419,7 @@ function cPhoto(p){
   return o;
 }
 function cleanBackup(o){
-  if(!o||typeof o!=='object'||o.app!=='liftlog')throw new Error('That is not a Tri-track backup file.');
+  if(!o||typeof o!=='object'||o.app!=='liftlog')throw new Error('That is not a Traq backup file.');
   if(!Array.isArray(o.sessions)||!Array.isArray(o.exercises))throw new Error('This backup file is incomplete, so nothing was restored.');
   var T0=Date.UTC(2000,0,1),T1=Date.now()+2*DAY,unit=o.unit==='kg'?'kg':'lb',old=(+o.sv||0)<3&&unit==='lb',timed={},out={unit:unit};
   out.name=cStr(o.name,30).trim();
@@ -4046,7 +4058,7 @@ function youProfile(){
     var lc=S.checkins.length?S.checkins[S.checkins.length-1]:null;
     if(lc)h+='<div class="goal"><div class="hrow"><span>Last check-in<small>'+dlabel(lc.t)+(lc.rate!=null?' · '+(lc.rate>0?'+':'')+lc.rate.toFixed(2)+'% per week':'')+'</small></span></div></div>';
   }else h+='<p class="note">Set your own calorie and macro targets to track against.</p>';
-  h+='<div class="goal"><div class="btnrow" style="margin-top:0"><button class="btn" data-a="targets">'+(P?'Edit targets':'Set targets')+'</button>'+(P?'<button class="btn" data-a="vibe">Check in now</button>':'')+'</div><p class="note" style="margin-top:12px;font-size:13px">Tri-track tracks the targets you set. It does not prescribe calories or give medical advice. Check with a doctor or registered dietitian before changing how you eat.</p></div>';
+  h+='<div class="goal"><div class="btnrow" style="margin-top:0"><button class="btn" data-a="targets">'+(P?'Edit targets':'Set targets')+'</button>'+(P?'<button class="btn" data-a="vibe">Check in now</button>':'')+'</div><p class="note" style="margin-top:12px;font-size:13px">Traq tracks the targets you set. It does not prescribe calories or give medical advice. Check with a doctor or registered dietitian before changing how you eat.</p></div>';
   h+='<div class="goal"><div class="hrow"><span>Workouts per week<small>Counts toward your streaks</small></span><div class="stepper"><button data-a="weekly" data-d="-1" aria-label="Fewer workouts">−</button><b>'+S.goals.weekly+'</b><button data-a="weekly" data-d="1" aria-label="More workouts">+</button></div></div></div>';
   h+=restPicker();
   (function(){var ri=restIdx();h+='<div class="goal"><div class="hrow"><span>Rest timer<small>Starts after each set you log</small></span></div><div class="seg" role="group" aria-label="Rest timer" style="margin-top:8px">'+[[0,'Off'],[3,'1:00'],[4,'1:30'],[5,'2:00'],[7,'3:00']].map(function(o){return '<button class="'+(ri===o[0]?'on':'')+'" data-a="pref" data-k="rt" data-v="'+o[0]+'" aria-pressed="'+(ri===o[0])+'">'+o[1]+'</button>'}).join('')+'</div></div>'})();
@@ -4062,11 +4074,11 @@ function youProfile(){
   h+='<section class="glass card"><div class="sec"><h3>Reminders and tips</h3></div>'+
     togRow('Missing steps reminder','A small notice on Today when a day has no steps','nudge')+
     '<div class="goal"><div class="hrow"><span>Fitness facts and FAQs<small>Walking, lifting, nutrition</small></span><button class="btn sm" data-a="factsOpen">Open</button></div></div></section>';
-  h+='<section class="glass card"><div class="sec"><h3>About</h3></div><div class="goal"><div class="hrow"><span>Storage<small>Saved only on this iPhone. Make a backup file regularly.</small></span></div></div><div class="goal"><div class="hrow"><span>Licences and data sources<small>Open-source software and food data</small></span><button class="btn sm" data-a="licences">Open</button></div></div><p class="note" style="font-size:13px;margin-top:10px">Tri-track v8. '+CREDIT+'</p></section>';
+  h+='<section class="glass card"><div class="sec"><h3>About</h3></div><div class="goal"><div class="hrow"><span>Storage<small>Saved only on this iPhone. Make a backup file regularly.</small></span></div></div><div class="goal"><div class="hrow"><span>Licences and data sources<small>Open-source software and food data</small></span><button class="btn sm" data-a="licences">Open</button></div></div><p class="note" style="font-size:13px;margin-top:10px">Traq v8. '+CREDIT+'</p></section>';
   return h;
 }
 function youLook(){
-  return themeCard()+'<section class="glass card"><div class="sec"><h3>The triangle</h3></div><p class="note" style="font-size:14px">Every triangle in Tri-track has the same layout: steps on the left side, calories along the base, lifting on the right side. A side fills as you go and closes when its goal is met.</p></section>';
+  return themeCard()+'<section class="glass card"><div class="sec"><h3>The triangle</h3></div><p class="note" style="font-size:14px">Every triangle in Traq has the same layout: steps on the left side, calories along the base, lifting on the right side. A side fills as you go and closes when its goal is met.</p></section>';
 }
 var CREDIT='Food data: USDA FoodData Central, SR Legacy (public domain), via the TempoLife dataset (CC-BY-4.0). Barcode lookups: Open Food Facts (ODbL).';
 function licencesHtml(){
@@ -4083,7 +4095,7 @@ function licencesHtml(){
     ['Barlow Condensed','SIL Open Font License 1.1','Copyright The Barlow Condensed Project Authors.','fonts/OFL-Barlow-Condensed.txt'],
     ['IBM Plex Mono','SIL Open Font License 1.1','Copyright IBM Corp.','fonts/OFL-IBM-Plex-Mono.txt']
   ];
-  return '<h2 class="sh">Licences and data sources</h2><p class="note">Tri-track is built with these open-source projects and open data sets.</p><div style="height:8px"></div>'+
+  return '<h2 class="sh">Licences and data sources</h2><p class="note">Traq is built with these open-source projects and open data sets.</p><div style="height:8px"></div>'+
     L.map(function(x){return '<div class="goal"><b style="font-family:var(--font-display)">'+esc(x[0])+'</b><p class="note" style="font-size:13px;margin-top:4px">'+esc(x[1])+'. '+esc(x[2])+' <a href="'+esc(x[3])+'" target="_blank" rel="noopener" style="color:var(--fuel)">Licence</a></p></div>'}).join('')+
     '<p class="note" style="font-size:13px;margin-top:12px">Nutrition values are estimates. Check them against the product label.</p>';
 }
@@ -4277,7 +4289,7 @@ function handleCode(code){
 }
 function openUnknown(code){
   UB=code;
-  var why=NETOK===false?'Online product databases cannot be reached from here, so Tri-track has no match for it yet. ':'It was not found in the online databases. ';
+  var why=NETOK===false?'Online product databases cannot be reached from here, so Traq has no match for it yet. ':'It was not found in the online databases. ';
   var h='<h2 class="sh">New product</h2><p class="note">Barcode '+esc(bcShow(String(code)))+' was read correctly. '+why+'Add it once and it logs in one tap from then on.</p><div class="opts">'+
     '<button class="opt" data-a="ucSearch"><b>Match it to a database food</b>Pick a USDA food and attach this barcode</button>'+
     '<button class="opt" data-a="ucManual"><b>Enter it by hand</b>Type the label values</button></div>';
@@ -4599,14 +4611,14 @@ function recovery(err){
   var el=document.getElementById('recover');if(!el)return;
   var arm=false;
   el.hidden=false;
-  el.innerHTML='<h1>Tri-track couldn\'t open your data</h1><p>Your data is still on this iPhone and nothing has been changed. Save a copy first, then try again.</p>'+
+  el.innerHTML='<h1>Traq couldn\'t open your data</h1><p>Your data is still on this iPhone and nothing has been changed. Save a copy first, then try again.</p>'+
     '<button class="btn accent block" id="rc-save">Save a copy of my data</button><button class="btn block" id="rc-retry">Try again</button><button class="btn block" id="rc-reset">Start fresh</button>'+
-    '<p class="note" style="margin-top:16px;font-size:13px">Start fresh keeps a copy of the old data inside the app storage, then opens Tri-track empty. If you made a backup file, you can restore it afterwards from You, then Data.</p><code>'+esc(String(err&&err.message||err||''))+'</code>';
+    '<p class="note" style="margin-top:16px;font-size:13px">Start fresh keeps a copy of the old data inside the app storage, then opens Traq empty. If you made a backup file, you can restore it afterwards from You, then Data.</p><code>'+esc(String(err&&err.message||err||''))+'</code>';
   document.getElementById('rc-save').onclick=function(){downloadText('tri-track-recovery-'+dkey(Date.now())+'.json',RAW||'',"application/json",function(ok){if(!ok)alertText('Could not save the file. Try again from Safari.')})};
   document.getElementById('rc-retry').onclick=function(){location.reload()};
   document.getElementById('rc-reset').onclick=function(){
     var b=this;if(!arm){arm=true;b.textContent='Tap again to start fresh';return}
-    var done=function(){try{localStorage.removeItem(LS)}catch(e){}location.reload()};
+    var done=function(){try{localStorage.removeItem(LS)}catch(e){}natWipe().then(function(){location.reload()})};
     idbSet('broken-'+Date.now(),RAW||'').then(done,done);
   };
   function alertText(t){var c=el.querySelector('code');if(c)c.textContent=t}
@@ -4702,13 +4714,14 @@ function demoState(){
   return fill(S);
 }
 try{
-  if(DEMO){try{localStorage.setItem(LS,JSON.stringify(demoState()))}catch(e){}document.title='Tri-track (sample data)'}
+  if(DEMO){try{localStorage.setItem(LS,JSON.stringify(demoState()))}catch(e){}document.title='Traq (sample data)'}
   S=loadLocal();
   var fresh=!S;
   if(!S)S=defaults();
   reindex();
   var mch=migrate(RAW);
   autoTimed();applyTheme(S.theme||themePref());ui.day=dkey(Date.now());
+  if(fresh)natRestore();
   if(MIGR||mch||fresh){MIGR=false;saveLocal()}
   render();
   if(S.me&&S.goals&&(!Array.isArray(S.goals.sh)||!Array.isArray(S.goals.kh)))saveLocal(); /* record today's goals before any change on an upgraded save */
