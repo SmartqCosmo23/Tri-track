@@ -4296,7 +4296,7 @@ async function lookupOFF(code){
   var g=function(a){var v=n[a+'_serving'];if(v!=null&&v!=='')return +v;v=n[a+'_100g'];if(v==null||v==='')return null;return sq?+v*sq/100:+v};
   var perServ=n['energy-kcal_serving']!=null||sq>0,k=g('energy-kcal');
   if(k==null)return null;
-  var out={name:nm,serv:perServ?(pr.serving_size||(sq+' g')):'100 g',k:Math.round(k),p:r1(g('proteins')||0),c:r1(g('carbohydrates')||0),f:r1(g('fat')||0),g:perServ?0:1,src:'Open Food Facts'};
+  var out={name:nm,serv:perServ?(pr.serving_size||(sq+' g')):'100 g',k:Math.round(k),p:r1(g('proteins')||0),c:r1(g('carbohydrates')||0),f:r1(g('fat')||0),g:perServ?0:1,src:'Open Food Facts',alc:+(n.alcohol_100g||n.alcohol||0)||0};
   var squ=String(pr.serving_quantity_unit||'').toLowerCase(),ssz=String(pr.serving_size||'');
   if(perServ&&sq>0){if(squ==='ml'||(!squ&&/\d\s*ml\b/i.test(ssz)&&!/\d\s*g\b/i.test(ssz)))out.sml=sq;else out.sg=sq}
   var pq=+pr.product_quantity||0,pqu=String(pr.product_quantity_unit||'').toLowerCase();
@@ -4313,15 +4313,25 @@ async function lookupFDC(code){
   var kc=nu['208'];if(kc==null)return null;
   var ss=+hit.servingSize||0,u=String(hit.servingSizeUnit||'').toLowerCase(),per=(u==='g'||u==='ml'||u==='grm'||u==='mlt')&&ss>0,m=per?ss/100:1;
   var nm=((hit.brandOwner?hit.brandOwner+' ':'')+(hit.description||'')).trim().toLowerCase().replace(/\b\w/g,function(c){return c.toUpperCase()});
-  var out={name:nm,serv:per?((hit.householdServingFullText?hit.householdServingFullText+' ':'')+'('+ss+' '+(u==='ml'||u==='mlt'?'ml':'g')+')').trim():'100 g',k:Math.round(kc*m),p:r1((nu['203']||0)*m),c:r1((nu['205']||0)*m),f:r1((nu['204']||0)*m),g:per?0:1,src:'USDA Branded Foods'};
+  var out={name:nm,serv:per?((hit.householdServingFullText?hit.householdServingFullText+' ':'')+'('+ss+' '+(u==='ml'||u==='mlt'?'ml':'g')+')').trim():'100 g',k:Math.round(kc*m),p:r1((nu['203']||0)*m),c:r1((nu['205']||0)*m),f:r1((nu['204']||0)*m),g:per?0:1,src:'USDA Branded Foods',alc:nu['221']||0};
   if(per){if(u==='ml'||u==='mlt')out.sml=ss;else out.sg=ss}
   if(hit.packageWeight){var pw=servParse(hit.packageWeight);if(pw.g)out.net=Math.round(pw.g);else if(pw.ml){out.net=Math.round(pw.ml);out.netMl=1}}
   return out;
 }
+/* Calories should roughly equal 4 per gram of protein and carbs plus 9 per gram of fat.
+   Fibre, sugar alcohols and label rounding move real labels a little, so allow 25 kcal or 30%.
+   A miss means the database entry is wrong (a typo, kJ entered as kcal, values per 100 g mixed
+   with values per serving). No protein, carbs or fat recorded, or a drink with alcohol (7 kcal/g,
+   not in the three): nothing to check against. */
+function kcalEst(r){return 4*(+r.p||0)+4*(+r.c||0)+9*(+r.f||0)}
+function kcalOk(r){var e=kcalEst(r);if(r.alc>0)return true;if(!((+r.p||0)+(+r.c||0)+(+r.f||0)>0))return true;return Math.abs((+r.k||0)-e)<=Math.max(25,.3*e)}
 async function onlineLookup(code){
   if(netBlocked()||typeof fetch!=='function')return null;
-  var r=await lookupOFF(code);
-  if(!r&&!netBlocked()&&Date.now()-FDC_LIMIT>36e5)r=await lookupFDC(code);
+  var r=await lookupOFF(code),u=null;
+  var tryFDC=function(){return !netBlocked()&&Date.now()-FDC_LIMIT>36e5};
+  if((!r||!kcalOk(r))&&tryFDC())u=await lookupFDC(code);
+  if(!r)r=u;else if(!kcalOk(r)&&u&&kcalOk(u))r=u;
+  if(r&&!kcalOk(r)){r.fixK=r.k;r.k=Math.round(kcalEst(r))}
   return r;
 }
 function showSheet(h){if(document.getElementById('sheet-body'))setSheet(h);else openSheet(h)}
@@ -4331,7 +4341,7 @@ function handleCode(code){
   if(f){openAmount(f.id);return}
   showSheet('<h2 class="sh">Looking up '+esc(bcShow(code))+'</h2><p class="note">Checking your saved products, then online databases.</p>');
   onlineLookup(code).then(function(p){
-    if(p){var food={id:'u-'+uid(),name:p.name,serv:p.serv,k:p.k,p:p.p,c:p.c,f:p.f,bc:code};if(p.g)food.g=1;['sg','sml','net','netMl'].forEach(function(x){if(p[x])food[x]=p[x]});S.foods.push(food);save('foods');openAmount(food.id);toast('Found in '+p.src+(p.src==='Open Food Facts'?' (ODbL)':'')+'. Check it against the label.')}
+    if(p){var food={id:'u-'+uid(),name:p.name,serv:p.serv,k:p.k,p:p.p,c:p.c,f:p.f,bc:code};if(p.g)food.g=1;['sg','sml','net','netMl'].forEach(function(x){if(p[x])food[x]=p[x]});S.foods.push(food);save('foods');openAmount(food.id);toast(p.fixK!=null?'The database listed '+fmt(p.fixK)+' kcal, which does not match its protein, carbs and fat, so Traq used '+fmt(p.k)+'. Check it against the label.':'Found in '+p.src+(p.src==='Open Food Facts'?' (ODbL)':'')+'. Check it against the label.')}
     else openUnknown(code);
   }).catch(function(){openUnknown(code)});
 }
